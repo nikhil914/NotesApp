@@ -83,7 +83,9 @@ jobs:
           NOTEPAD_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           NOTEPAD_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           NOTEPAD_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :androidApp:bundleRelease :androidApp:assembleRelease --build-cache
+        run: |
+          ./gradlew :androidApp:bundleRelease --build-cache
+          ./gradlew :androidApp:assembleRelease -Pnotepad.abis=arm64-v8a,armeabi-v7a --build-cache
 
       - name: Upload the bundle, APK and R8 mapping
         if: steps.version.outputs.build == 'true'

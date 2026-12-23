@@ -1,0 +1,5 @@
+First release.
+• Write and edit text files in tabs. Unsaved text comes back when you reopen the app.
+• Find and replace, several carets, macros, syntax colours and file compare.
+• Read EPUB, PDF, MOBI and AZW3 books without copy protection.
+• Have a note or a whole book read aloud by natural voices that work offline.
