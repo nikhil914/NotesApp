@@ -1,0 +1,7 @@
+== about
+text="Notepad"
+text="Version 1.0.0"
+text="Privacy policy"
+text="nikhil914.github.io/notepad/privacy/"
+text="Open source licences"
+text="Close"
