@@ -25,33 +25,25 @@ echo "$1 -> $(cat xy)" >> shots/taps.txt; [ -s xy ] && adb shell input tap $(cat
 texts() { rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; echo "== $1" >> shots/texts.txt; grep -oE '(text|content-desc)="[^"]+"' u.xml | cut -c1-160 >> shots/texts.txt; }
 A=dev.nikhil.notepad/dev.nikhil.notepad.android.MainActivity
 adb install /tmp/r.apk; adb logcat -c
-adb push check/moby-dick.epub /sdcard/Download/moby-dick.epub
+for f in moby.pdf moby.azw3 scan.pdf; do adb push check/$f /sdcard/Download/$f; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 4
-ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep moby-dick | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); echo "id $ID" >> shots/taps.txt
-adb shell am start -W -a android.intent.action.VIEW -t application/epub+zip --grant-read-uri-permission -d content://media/external/file/$ID -n $A | tee shots/start.txt
-sleep 6; shot a1
-for i in 1 2 3 4; do tapt "Next chapter" 1; done; sleep 1; shot a2
-tapt "Read aloud" 4; shot a3
-tapt "Download" 6; shot a4
-for i in $(seq 1 40); do sleep 4; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml > /dev/null; grep -q 'Download,\|Downloading\|Installing' u.xml || break; done; echo "download took about $((i*5)) s" >> shots/taps.txt
-shot a5; sleep 6; shot a6; texts reading; sleep 8; shot a7
-adb shell dumpsys media_session | grep -A25 'dev.nikhil' | head -50 > shots/session.txt
-adb shell dumpsys activity services dev.nikhil.notepad | grep -E 'isForeground|types=' >> shots/session.txt
-adb shell dumpsys audio | grep -iE 'dev.nikhil|USAGE_MEDIA' | tail -8 >> shots/session.txt
+view() { ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep "$1" | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); echo "$1 id $ID" >> shots/taps.txt
+adb shell am start -W -a android.intent.action.VIEW -t $2 --grant-read-uri-permission -d content://media/external/file/$ID $3 | tee -a shots/start.txt; sleep 6; }
+view moby.pdf application/pdf "-n $A"; shot a1; texts pdf
+for i in 1 2 3 4 5; do tapt "Next chapter" 1; done; sleep 2; shot a2; texts pdf-chapter
+tapt "Show original pages" 4; shot a3
+adb shell input tap 540 1200; adb shell input tap 540 1200; sleep 4; shot a4
+adb shell input tap 540 1200; adb shell input tap 540 1200; sleep 3; adb shell input swipe 540 1700 540 500 300; sleep 3; shot a5
 adb shell dumpsys meminfo dev.nikhil.notepad | grep -E 'TOTAL PSS|Native Heap' | head -3 >> shots/session.txt
-adb shell cmd statusbar expand-notifications; sleep 2; shot b1; adb shell cmd statusbar collapse; sleep 1
-adb shell input keyevent 3; sleep 1; adb shell input keyevent 26; sleep 25; echo "== screen off" >> shots/session.txt
-adb shell dumpsys media_session | grep -m3 -E 'state=PlaybackState' >> shots/session.txt
-adb shell input keyevent 26; sleep 2; shot b2; adb shell input keyevent 82; sleep 1
-adb shell am start -W -n $A; sleep 3; shot b3; texts after-screen-off
-adb shell cmd media_session dispatch pause; sleep 2; shot b4; adb shell cmd media_session dispatch play; sleep 3; texts resumed
-tapt "Voices" 3; shot c1; adb shell input swipe 540 1700 540 700 300; sleep 1; shot c2; tapt "Close" 1
-tapt "Stop reading" 2; tapt "Add bookmark" 1; tapt "Page look" 2; tapt "Sepia" 2; shot c3; tapt "Close" 1; shot c4
-sleep 2; adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 5; shot c5; texts restart
-tapt "Read aloud" 6; shot c6; tapt "Voices" 2; tapt "English (United States) 2" 4; tapt "Close" 1; shot c7; texts device-voice; tapt "Contents" 2; tapt "Bookmarks" 1; shot c8; tapt "Close" 1
-adb shell input keyevent 4; sleep 2; shot d1; adb shell input tap 540 900; sleep 2
-adb shell input text 'The%squick%sfox%sran.%sIt%swas%slate.%sNobody%ssaw%sit%sgo.'; sleep 1; adb shell input keyevent 122; adb shell input keyevent 4; sleep 1
-tapt "View" 1; shot d2; tapt "Read aloud" 5; shot d3; texts editor
-sleep 12; texts finished; adb shell dumpsys activity services dev.nikhil.notepad | grep -c NarrationService >> shots/session.txt
+tapt "Show as text" 3; shot a6
+tapt "Read aloud" 4; tapt "Download" 6
+for i in $(seq 1 40); do sleep 4; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml > /dev/null; grep -q 'Download,\|Downloading\|Installing' u.xml || break; done
+sleep 8; shot b1; texts pdf-reading; tapt "Show original pages" 4; shot b2; sleep 15; shot b3; texts pdf-reading-pages
+sleep 2; adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 6; shot b4; texts pdf-restart
+view moby.azw3 application/octet-stream "-n $A"; for i in 1 2 3 4 5 6; do tapt "Next chapter" 1; done; sleep 1; shot c1; texts azw3; tapt "Read aloud" 8; shot c2; tapt "Stop reading" 2
+tapt "Contents" 2; shot c3; tapt "Close" 1
+view scan.pdf application/pdf "-n $A"; shot d1; tapt "Read aloud" 1; shot d2; texts scan
+adb shell cmd package query-activities -a android.intent.action.VIEW -t application/pdf -d content://x/a.pdf | grep -i notepad >> shots/session.txt
+adb shell cmd package query-activities -a android.intent.action.VIEW -t application/octet-stream -d content://x/a.b.azw3 | grep -i notepad >> shots/session.txt
 adb logcat -d -b crash > shots/crash.txt
-adb logcat -d | grep -E "AndroidRuntime|FATAL|dev.nikhil|sherpa|onnx|NarrationService" | tail -120 > shots/log.txt
+adb logcat -d | grep -E "AndroidRuntime|FATAL|pdfium|Pdfium|dev.nikhil|sherpa|onnx|NarrationService" | tail -120 > shots/log.txt
