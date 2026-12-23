@@ -68,10 +68,10 @@ jobs:
           echo 'Shopping list' > note.txt; adb push note.txt /sdcard/Download/note.txt
           adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/note.txt >/dev/null || true
           adb shell am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root; sleep 5
-          tapt Download; shot f1; tapt note.txt; shot f2; tapt Notepad; shot f3; tapt Always; shot f4
-          adb shell input tap 540 900; sleep 2; adb shell input keyevent 123; adb shell input text 'More'; sleep 1; adb shell input keyevent 4; sleep 1; tapt File; tapt Save; shot f5
+          tapt Download; shot f1; tapt note.txt; shot f2; tapt Notepad; shot f3; tapt Always; sleep 12; shot f4
+          adb shell input tap 540 900; sleep 4; adb shell input keyevent 123; adb shell input text 'More'; sleep 1; tapt File; tapt Save; shot f5
           adb shell cat /sdcard/Download/note.txt > shots/saved.txt
-          adb shell input keyevent 4; sleep 2; shot f6; tapt note.txt; shot f7
+          adb shell am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root; sleep 5; tapt Download; echo 'Other note' > other.txt; adb push other.txt /sdcard/Download/other.txt; sleep 4; shot f6; tapt other.txt; sleep 4; shot f7
           adb logcat -d -b crash > shots/crash.txt
       - name: Publish results
         if: always()
