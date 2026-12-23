@@ -31,7 +31,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          mkdir -p shots; cp /tmp/r.apk shots/notepad.apk || true
+          mkdir -p shots; cp /tmp/phone.apk shots/phone-unsigned.apk || true
           cd shots && git init -q -b reader-check-results && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm results
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reader-check-results

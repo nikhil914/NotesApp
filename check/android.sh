@@ -11,6 +11,7 @@ sleep 8
 K=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
 keytool -genkeypair -keystore /tmp/k.jks -storepass password -keypass password -alias a -keyalg RSA -dname CN=Notepad -validity 10000
 $K/zipalign -f -P 16 4 androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk /tmp/r.apk
+cp androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk /tmp/p.apk; zip -qd /tmp/p.apk 'lib/x86_64/*'; $K/zipalign -f -P 16 4 /tmp/p.apk /tmp/phone.apk
 $K/apksigner sign --ks /tmp/k.jks --ks-pass pass:password /tmp/r.apk
 ls -l /tmp/r.apk > shots/sizes.txt; unzip -l /tmp/r.apk | grep '\.so' >> shots/sizes.txt
 shot() { adb exec-out screencap -p > shots/$1.png; }
