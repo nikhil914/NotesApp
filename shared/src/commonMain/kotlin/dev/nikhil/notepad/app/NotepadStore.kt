@@ -105,6 +105,12 @@ class NotepadStore(
         saveSession()
     }
 
+    /** Call before ending the process, so that nothing is lost or cut off. */
+    suspend fun shutDown() {
+        persist()
+        aloud.shutDown()
+    }
+
     private suspend fun handle(intent: AppIntent) {
         when (intent) {
             AppIntent.NewTab -> addTab(newTab())

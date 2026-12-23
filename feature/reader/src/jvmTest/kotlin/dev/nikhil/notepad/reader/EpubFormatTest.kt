@@ -50,7 +50,7 @@ class EpubFormatTest {
     private val threePages = arrayOf(
         "META-INF/container.xml" to container,
         "OEBPS/text/cover.xhtml" to page("<img src='../images/My%20Cover.png' alt='Cover'/>"),
-        "OEBPS/text/one.xhtml" to page("<h1>One</h1><p>It <em>was</em>\n  a <b>dark</b> night.<br/>Rain&#160;fell.</p><p>* * *</p><blockquote><p>So it goes.</p></blockquote>"),
+        "OEBPS/text/one.xhtml" to page("<h1>One</h1><p>It <em>was</em>\n  a <b>dark</b> night.<br/>Rain&#160;fell.<sup><a href='#n1'>1</a></sup></p><p>* * *</p><blockquote><p>So it goes.</p></blockquote>"),
         "OEBPS/text/two.xhtml" to page("<h1 id='a'>Two</h1><p>First.</p><h2 id='b'>Two and a half</h2><ol><li>Tea</li><li><p>Milk</p></li></ol>"),
         "OEBPS/images/my cover.png" to "picture",
     )

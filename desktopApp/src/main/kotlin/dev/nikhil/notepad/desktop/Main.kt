@@ -67,7 +67,7 @@ private class DesktopApp(private val scope: CoroutineScope, private val exit: ()
     /** Unsaved text goes into the session, so closing never has to ask. */
     fun quit() {
         scope.launch {
-            store.persist()
+            store.shutDown()
             exit()
         }
     }

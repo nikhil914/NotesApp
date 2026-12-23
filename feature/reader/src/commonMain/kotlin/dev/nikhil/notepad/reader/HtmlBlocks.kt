@@ -41,7 +41,7 @@ internal class HtmlBlocks(
         if (node is TextNode) return append(node.getWholeText(), context)
         if (node !is Element) return
         val tag = node.tagName().lowercase().substringAfter(':')
-        if (tag in SKIPPED || node.hasAttr("hidden")) return
+        if (tag in SKIPPED || node.hasAttr("hidden") || isNoteMark(tag, node)) return
         val isBlock = tag in BLOCKS
         if (isBlock) flush(context)
         node.id().takeIf { it.isNotEmpty() }?.let { onAnchor(it, blocks.size) }
@@ -68,6 +68,13 @@ internal class HtmlBlocks(
                 if (isBlock) flush(inner)
             }
         }
+    }
+
+    /** The small number that points to a note. Links do not work here, and read aloud it would sound like part of the sentence. */
+    private fun isNoteMark(tag: String, node: Element): Boolean = when (tag) {
+        "a" -> "noteref" in node.attr("epub:type") || node.attr("role") == "doc-noteref"
+        "sup" -> node.selectFirst("a") != null && node.text().trim(*NOTE_MARKS).isEmpty()
+        else -> false
     }
 
     private fun list(list: Element, context: Context, ordered: Boolean) {
@@ -143,6 +150,7 @@ internal class HtmlBlocks(
         const val NO_BREAK_SPACE = '\u00A0'
         /** Longest run of symbols, such as "* * *", that counts as a scene break. */
         const val MAX_ORNAMENT = 12
+        val NOTE_MARKS = "0123456789*†‡§[]() ".toCharArray()
         val INVISIBLE = charArrayOf('\u00AD', '\u200B', '\uFEFF')
         val SKIPPED = setOf("head", "script", "style", "template", "audio", "video", "iframe", "rt", "rp", "math")
         val BLOCKS = setOf(

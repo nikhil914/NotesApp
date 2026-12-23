@@ -204,10 +204,13 @@ class NarrationService : Service() {
         }
 
         /** The system refuses while the app is in the background, for example when a voice download ends there. */
-        fun startOrPause(context: Context, store: NotepadStore) = try {
-            if (!isRunning) start(context)
-        } catch (_: IllegalStateException) {
-            store.dispatch(SpeechIntent.Pause)
+        fun startOrPause(context: Context, store: NotepadStore) {
+            if (isRunning) return
+            try {
+                start(context)
+            } catch (_: IllegalStateException) {
+                store.dispatch(SpeechIntent.Pause)
+            }
         }
     }
 }

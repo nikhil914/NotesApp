@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The voices a platform offers.
@@ -31,11 +32,13 @@ import kotlinx.coroutines.launch
  * @property providers best first.
  * @property pack voices that have to be downloaded before the natural provider can speak.
  * @property onlineKey the user's key for the online provider.
+ * @property finish waits until no voice is at work. Ending the process in the middle of a sentence crashes some engines.
  */
 class SpeechSupport(
     val providers: List<SpeechProvider> = emptyList(),
     val pack: VoicePack? = null,
     val onlineKey: SecretFile? = null,
+    val finish: suspend () -> Unit = {},
 )
 
 class VoiceList(val providerId: String, val group: VoiceGroup, val rates: ClosedFloatingPointRange<Float>, val voices: List<Voice>)
@@ -158,6 +161,11 @@ internal class ReadAloud(
         waiting = null
         narrator.stop()
         ended()
+    }
+
+    suspend fun shutDown() {
+        stop()
+        withTimeoutOrNull(LONGEST_SENTENCE_MILLIS) { support.finish() }
     }
 
     fun tabClosed(tabId: String) {
@@ -338,6 +346,10 @@ internal class ReadAloud(
     private suspend fun remember(update: (NarrationSettings) -> NarrationSettings) = changeSettings { it.copy(narration = update(it.narration)) }
 
     private fun change(update: (SpeechState) -> SpeechState) = state.update { it.copy(speech = update(it.speech)) }
+
+    private companion object {
+        const val LONGEST_SENTENCE_MILLIS = 5_000L
+    }
 
     private object NoVoice : SpeechProvider {
         override val id = "none"

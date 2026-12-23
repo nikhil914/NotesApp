@@ -48,6 +48,11 @@ internal fun VoicesDialog(speech: SpeechState, narration: StateFlow<NarrationSta
                 }
                 val fitting = if (list.group == VoiceGroup.Device && !showAll) list.voices.filter { it.language.startsWith(speech.language) } else list.voices
                 voices(list, fitting.map { it.id }.toSet(), now.voice?.id.takeIf { list.providerId == speech.providerId }, send)
+                if (list.group == VoiceGroup.Natural && speech.pack == VoicePackState.Ready) {
+                    item {
+                        TextButton({ send(SpeechIntent.DeleteVoices) }, Modifier.padding(horizontal = 12.dp)) { Text("Delete the natural voices") }
+                    }
+                }
                 if (list.group == VoiceGroup.Device) {
                     item {
                         if (list.voices.isEmpty()) Hint("This device has no voices. Its speech engine may be missing or turned off.")
@@ -79,8 +84,7 @@ private fun Title(group: VoiceGroup) = Text(
 @Composable
 private fun NaturalPack(speech: SpeechState, send: (AppIntent) -> Unit) {
     when (val pack = speech.pack) {
-        null -> Unit
-        VoicePackState.Ready -> TextButton({ send(SpeechIntent.DeleteVoices) }, Modifier.padding(horizontal = 12.dp)) { Text("Delete the download") }
+        null, VoicePackState.Ready -> Unit
         is VoicePackState.Downloading -> Progress("Downloading, ${(pack.fraction * 100).roundToInt()}%", pack.fraction) { send(SpeechIntent.CancelDownload) }
         VoicePackState.Installing -> Progress("Installing. This can take a minute.", null) { send(SpeechIntent.CancelDownload) }
         VoicePackState.Missing, is VoicePackState.Failed -> {

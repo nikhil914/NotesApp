@@ -9,6 +9,7 @@ import dev.nikhil.notepad.narrator.SupertonicPack
 import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import dev.nikhil.notepad.narrator.UrlHttpCaller
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
@@ -36,13 +37,15 @@ private fun desktopSpeech(folder: File): SpeechSupport {
     val pack = SupertonicPack(File(folder, "voices"), Dispatchers.IO)
     val key = SecretFile(FileSystem.SYSTEM, File(folder, "elevenlabs.key").toOkioPath(), Dispatchers.IO)
     val output = DesktopAudioOutput()
+    val oneAtATime = Dispatchers.IO.limitedParallelism(1)
     return SpeechSupport(
         providers = listOf(
-            SynthesizedSpeech(NaturalVoices(pack, Dispatchers.IO.limitedParallelism(1), ::DesktopSupertonic), output),
+            SynthesizedSpeech(NaturalVoices(pack, oneAtATime, ::DesktopSupertonic), output),
             SynthesizedSpeech(ElevenLabs(UrlHttpCaller(Dispatchers.IO), key::read), output),
         ),
         pack = pack,
         onlineKey = key,
+        finish = { withContext(oneAtATime) {} },
     )
 }
 

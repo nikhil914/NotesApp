@@ -18,6 +18,9 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 - Several carets, column selection, line tools, change case, bookmarks, go to line
 - Syntax colors, matching brackets, visible spaces and tabs
 - Macros, split view, compare two files, distraction-free view, HTML export
+- Ebooks: EPUB files, and any text file as a book, with chapters, bookmarks, progress and four page themes
+- Read aloud: a selection, a document or a whole book, with the sentence highlighted, speed, skip and a sleep timer
+- Voices that sound like a person and work offline, the device's own voices, or your ElevenLabs voices
 - Files up to 100 MB. Highlighting turns off above 10 million characters.
 
 ## Run it
@@ -40,11 +43,11 @@ You need JDK 17 or newer and Android Studio with API 37. iOS also needs a Mac wi
 | `core/data` | Settings, session, backups, recent files and macros as JSON files |
 | `editor` | The Compose editor view. It draws only the lines on screen. |
 | `shared` | App state and screens |
-| `feature/reader` | Interfaces for the ebook reader |
-| `feature/narrator` | Interfaces for read-aloud, and a player that works through a text |
+| `feature/reader` | Turns EPUB and text files into chapters of plain text with styles |
+| `feature/narrator` | Reads a text aloud sentence by sentence, with the voices of each platform |
 | `androidApp`, `desktopApp`, `iosApp` | Thin hosts for each platform |
 
-`core` knows nothing about Compose. `editor` depends on `core/text`, and `shared` on both.
+`core` and `feature` know nothing about Compose. `editor` depends on `core/text`, and `shared` on all of them.
 
 ## How it works
 
@@ -61,15 +64,31 @@ keyboard, so autocorrect, swipe typing and composed input still work. See `TextI
 **Files.** `DocumentFiles` hides the platform's file access. The app keeps a lasting permission for
 each file, which is how recent files work on Android and iOS.
 
+**Books.** A book is loaded one chapter at a time. A position is a chapter and a character in its text, so
+bookmarks and the narrator agree on it and it survives a new font size.
+
+**Reading aloud.** `Narrator` splits the text into sentences, prepares the next ones while one is heard, and sets
+the pauses. The natural voices are the [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) model, run on
+the device by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Users download it once, about 129 MB, under
+its own OpenRAIL-M licence. On Android `NarrationService` keeps the sound going with the screen off.
+
+| | Natural voices | Device voices | ElevenLabs |
+| --- | --- | --- | --- |
+| Android | yes | yes | yes |
+| Desktop | yes | no | yes |
+| iOS | not yet | yes | yes |
+
+An ElevenLabs key is stored on the device only, and left out of backups. Text goes to ElevenLabs only while one of
+its voices is chosen.
+
 ## Adding to it
 
 - **A language:** add an entry to `Languages.all`, with a `LineLexer` if it needs one.
 - **An editing command:** add it to `EditorAction`, handle it in `EditorCommands`, and list it in `AppMenus`.
-- **An ebook format:** implement `BookFormat` in `feature/reader`. Readers get chapters of plain text
-  with styles, and store the position through `ReadingProgressStore`.
-- **A voice:** implement `SpeechProvider` in `feature/narrator`. Start with the voices of the platform
-  (`TextToSpeech` on Android, `AVSpeechSynthesizer` on iOS). A cloud voice such as ElevenLabs fits the
-  same interface. `Narrator` handles play, pause, skip and speed for all of them.
+- **An ebook format:** implement `BookFormat` in `feature/reader`, and list it in `AppPlatform.createStore`.
+- **A voice:** implement `SpeechProvider` in `feature/narrator`. An engine that returns
+  sound instead of playing it implements `SpeechSynthesizer`, as `ElevenLabs` does. List it in the platform's
+  `SpeechSupport`. `Narrator` handles play, pause, skip and speed for all of them.
 
 The app id is `dev.nikhil.notepad`. Change it in `androidApp/build.gradle.kts`,
 `iosApp/Configuration/Config.xcconfig` and `desktopApp/build.gradle.kts` before the first release if you
