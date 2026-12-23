@@ -119,11 +119,16 @@ internal class BookReader(
                     id, book, file, index, chapter,
                     offset = (saved?.place?.offset ?: 0).coerceIn(0, chapter.plainText.length),
                     bookmarks = saved?.bookmarks.orEmpty(),
-                    // A scanned book has no text, so its pages are all there is to see.
-                    asPages = chapter.pages.isNotEmpty() && (saved?.asPages ?: chapter.blocks.all { it is Block.Image }),
+                    asPages = chapter.pages.isNotEmpty() && (saved?.asPages ?: isScanned(book, chapter)),
                 ),
             )
         }
+    }
+
+    /** A scanned book has no text, so its pages are all there is to see. A cover alone does not make it one. */
+    private suspend fun isScanned(book: Book, first: Chapter): Boolean {
+        fun hasText(chapter: Chapter) = chapter.blocks.any { it !is Block.Image }
+        return !hasText(first) && (book.chapters.size == 1 || !hasText(load(book, book.chapters.size / 2)))
     }
 
     suspend fun goTo(place: BookPlace) {

@@ -156,12 +156,15 @@ class ReadingTest {
         assertEquals(1, reader.bookmarks.size)
     }
 
-    private class PrintedBook(private val text: String) : Book {
+    /** Chapters are cut at "#" and pages at "|". An empty chapter is a scan. */
+    private class PrintedBook(text: String) : Book {
+        private val parts = text.split('#')
         override val title = "Printed"
         override val authors = emptyList<String>()
         override val language: String? = null
-        override val chapters = listOf(ChapterInfo("All"))
+        override val chapters = parts.map { ChapterInfo("Part") }
         override suspend fun chapter(index: Int): Chapter {
+            val text = parts[index]
             val blocks = if (text.isEmpty()) List(2) { Block.Image("p$it", null, Block.Image.PAGE) } else text.split('|').map { Block.Paragraph(it) }
             val starts = Chapter(blocks).starts
             return Chapter(blocks, blocks.indices.map { OriginalPage(it + 1, "p$it", starts[it], 1.4f) })
@@ -183,6 +186,13 @@ class ReadingTest {
         assertEquals(2, first.reader?.page)
         first.persist()
         assertEquals(true, assertNotNull(store(files, format = printed("One.|Two.")).reader).asPages)
+    }
+
+    @Test
+    fun aPictureOnTheCoverDoesNotMakeABookAScan() = runTest {
+        val store = store(OneFile("printed.pdf", "file"), format = printed("#One.|Two."))
+        send(store, AppIntent.OpenFiles)
+        assertEquals(false, store.reader?.asPages)
     }
 
     @Test

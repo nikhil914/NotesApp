@@ -128,8 +128,8 @@ internal class PdfText(pages: Map<Int, PdfPage>) {
         // On to the next column or page: only a sentence that is not finished goes on there.
         if (last.page != next.page || drop < -size) return !isHeading && !SENTENCE_END.containsMatchIn(last.text) && !next.text.first().isUpperCase()
         if (abs(drop) < size * 0.5f) return true
+        if (isHeading) return drop < size * HEADING_PITCH
         if (drop > maxOf(last.pitch * 1.3f, size * 1.1f) && drop > size * 1.35f) return false
-        if (isHeading) return true
         val isListItem = group.size == 1 && MARKER.containsMatchIn(last.text)
         val indent = b.left - a.left
         if (!isListItem && indent > size * 0.8f && indent < size * 6 && !(isCentered(a, last) && isCentered(b, next))) return false
@@ -155,7 +155,7 @@ internal class PdfText(pages: Map<Int, PdfPage>) {
             val isCut = length > 1 && last() in HYPHENS && this[length - 2].isLetter() && line.text.first().isLetter()
             when {
                 isCut -> if (line.text.first().isLowerCase() && !isCompound(this, line.text)) setLength(length - 1)
-                isNotEmpty() && !(last().isIdeograph() && line.text.first().isIdeograph()) -> append(' ')
+                isNotEmpty() && last() != '—' && !(last().isIdeograph() && line.text.first().isIdeograph()) -> append(' ')
             }
             append(line.text)
         }
@@ -179,6 +179,7 @@ internal class PdfText(pages: Map<Int, PdfPage>) {
         const val REPEATS = 2
         const val MIN_READABLE = 0.7f
         const val HEADING_RATIO = 1.15f
+        const val HEADING_PITCH = 1.9f
         const val MAX_HEADING = 200
         const val DEFAULT_SHAPE = 1.414f
         val ACCENTS = setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
@@ -200,11 +201,14 @@ private fun String.cleaned(): String {
         '\u00A0', '\t' -> text.append(' ')
         else -> if (char >= ' ' && char != '\uFEFF' && char != '\u200B') text.append(char)
     }
-    return text.toString().replace(SPACES, " ").trim()
+    return text.toString().replace(SPACES, " ").replace(LOOSE_STOP, "$1").trim()
 }
 
 private val LIGATURES = listOf("ff", "fi", "fl", "ffi", "ffl", "st", "st")
 private val SPACES = Regex(" {2,}")
+
+/** Letters that are set apart can look like words, which leaves a space before the full stop. */
+private val LOOSE_STOP = Regex("""(?<=[\p{L}\d]) ([.,])(?=\s|$)""")
 
 /** Collects single letters into lines, for libraries that only know where each letter is. */
 internal class PdfLineBuilder(private val add: (PdfLine) -> Unit) {
