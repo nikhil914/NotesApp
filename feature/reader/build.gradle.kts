@@ -13,8 +13,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:text"))
+            api(libs.okio)
             api(libs.coroutines.core)
+            implementation(libs.ksoup)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

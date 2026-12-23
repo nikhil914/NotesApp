@@ -80,6 +80,10 @@ class EditorState(val document: TextDocument, val commands: EditorCommands, lang
 
     var matches by mutableStateOf<List<TextMatch>>(emptyList())
     var currentMatch by mutableStateOf<TextMatch?>(null)
+
+    /** The words being read aloud. An edit clears it, because its position may no longer fit. */
+    var spoken by mutableStateOf<TextMatch?>(null)
+        private set
     var isFocused by mutableStateOf(false)
         internal set
 
@@ -106,6 +110,7 @@ class EditorState(val document: TextDocument, val commands: EditorCommands, lang
         highlighter = SyntaxHighlighter(language)
         document.onTextChange { change ->
             highlighter?.onTextChange(change)
+            spoken = null
             if (change.firstLine < topLineState) {
                 topLineState = (topLineState + change.addedLines - change.removedLines).coerceAtLeast(change.firstLine)
             }
@@ -360,10 +365,12 @@ class EditorState(val document: TextDocument, val commands: EditorCommands, lang
     }
 
     /** Brings the caret into view. Jumps that land far away put it in the upper third. */
-    fun revealCaret() {
+    fun revealCaret() = reveal(document.primary.head)
+
+    /** Brings [offset] into view, in the same way. */
+    fun reveal(offset: Int) {
         val current = setup ?: return
         if (viewport.height == 0) return
-        val offset = document.primary.head
         clampTop()
         val block = blockOf(offset)
         val caret = block.caretRect(offset)
@@ -531,6 +538,13 @@ class EditorState(val document: TextDocument, val commands: EditorCommands, lang
         goalX = null
         commands.goTo(line, column)
         revealCaret()
+    }
+
+    /** Marks the words being read aloud, and keeps them in view unless the user scrolled away. */
+    fun follow(words: TextMatch?) {
+        val previous = spoken
+        spoken = words
+        if (words != null && (previous == null || isOnScreen(previous.start, previous.end))) reveal(words.start)
     }
 
     /** Selects a match and scrolls to it. */

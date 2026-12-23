@@ -12,6 +12,8 @@ import androidx.compose.ui.input.key.type
 import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
+import dev.nikhil.notepad.app.ReaderIntent
+import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.text.EditorAction
 
 /** App-wide shortcuts. Keys that edit text live in the editor module. */
@@ -21,6 +23,7 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
     val command = if (usesCommandKey) event.isMetaPressed else event.isCtrlPressed
     // AltGr arrives as Control plus Alt on Windows and has to keep typing characters.
     if (command && event.isAltPressed) return null
+    if (state.reader != null) return readerShortcut(event.key, command, state)
     if (event.isCtrlPressed && event.key == Key.Tab) return AppIntent.CycleTab(if (shift) -1 else 1)
     if (command) return commandShortcut(event.key, shift, state)
     if (event.isAltPressed) {
@@ -31,6 +34,7 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
         Key.F3 -> AppIntent.FindNext(forward = !shift)
         Key.F5 -> AppIntent.InsertDateTime
         Key.F8 -> AppIntent.PlayLastMacro()
+        Key.F9 -> readAloudKey(state)
         Key.F11 -> AppIntent.ToggleDistractionFree
         Key.Escape ->
             if ((state.currentTab?.document?.carets?.size ?: 1) > 1) AppIntent.Edit(EditorAction.SingleCaret) else backIntent(state)
@@ -41,10 +45,31 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
 /** What the system's back gesture closes, or null when it should leave the app. */
 fun backIntent(state: AppState): AppIntent? = when {
     state.dialog is AppDialog.Comparison -> AppIntent.CloseDialog
+    state.reader != null -> ReaderIntent.CloseBook
     state.find.isOpen -> AppIntent.CloseFind
     state.distractionFree -> AppIntent.ToggleDistractionFree
     else -> null
 }
+
+private fun readAloudKey(state: AppState): AppIntent = if (state.speech.source == null) SpeechIntent.Start else SpeechIntent.PlayOrPause
+
+private fun readerShortcut(key: Key, command: Boolean, state: AppState): AppIntent? = when {
+    command -> when (key) {
+        Key.O -> AppIntent.OpenFiles
+        Key.B -> ReaderIntent.ToggleBookmark
+        Key.W, Key.F4 -> ReaderIntent.CloseBook
+        Key.Equals, Key.Plus, Key.NumPadAdd -> pageZoom(1)
+        Key.Minus, Key.NumPadSubtract -> pageZoom(-1)
+        else -> null
+    }
+    key == Key.F9 -> readAloudKey(state)
+    key == Key.Escape -> backIntent(state)
+    key == Key.DirectionLeft -> ReaderIntent.TurnChapter(-1)
+    key == Key.DirectionRight -> ReaderIntent.TurnChapter(1)
+    else -> null
+}
+
+private fun pageZoom(step: Int) = AppIntent.ChangeSettings { it.copy(page = it.page.withFontSize(it.page.fontSize + step)) }
 
 private fun commandShortcut(key: Key, shift: Boolean, state: AppState): AppIntent? = when (key) {
     Key.N, Key.T -> AppIntent.NewTab
@@ -105,6 +130,12 @@ internal fun shortcutGroups(usesCommandKey: Boolean): List<Pair<String, List<Pai
             "Select next match" to "$command+D",
             "Select all matches" to "$command+Shift+L",
             "Back to one caret" to "Esc",
+        ),
+        "Books and reading aloud" to listOf(
+            "Read aloud, pause" to "F9",
+            "Previous or next chapter" to "Left, Right",
+            "Bookmark in a book" to "$command+B",
+            "Close the book" to "Esc",
         ),
         "View" to listOf(
             "Zoom" to "$command+Plus, $command+Minus, $command+0",

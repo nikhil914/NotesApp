@@ -41,19 +41,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.window.Dialog
 import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.FoundLine
 import dev.nikhil.notepad.data.SavedMacro
+import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.text.Languages
 import dev.nikhil.notepad.text.LineEnding
 import dev.nikhil.notepad.text.TextEncoding
 
 /** Shows the dialog the state asks for. The comparison is a full screen and is shown elsewhere. */
 @Composable
-internal fun AppDialogs(state: AppState, usesCommandKey: Boolean, send: (AppIntent) -> Unit) {
+internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, usesCommandKey: Boolean, send: (AppIntent) -> Unit) {
     val close = { send(AppIntent.CloseDialog) }
     when (val dialog = state.dialog) {
         null, is AppDialog.Comparison -> Unit
@@ -62,6 +64,9 @@ internal fun AppDialogs(state: AppState, usesCommandKey: Boolean, send: (AppInte
         AppDialog.GoToLine -> GoToLineDialog(state, close, send)
         AppDialog.RecentFiles -> RecentFilesDialog(state, close, send)
         AppDialog.SearchOpenFiles -> SearchDialog(state, close, send)
+        AppDialog.Voices -> VoicesDialog(state.speech, narration, close, send)
+        AppDialog.BookContents -> state.reader?.let { ContentsDialog(it, close, send) }
+        AppDialog.PageLook -> PageLookDialog(state.settings.page, close, send)
         AppDialog.Macros -> MacrosDialog(state, close, send)
         AppDialog.ChooseLanguage -> ChoiceDialog("Language", close) {
             for (language in Languages.all) {
@@ -158,7 +163,7 @@ private fun ChoiceDialog(title: String, onDismiss: () -> Unit, content: @Composa
 }
 
 @Composable
-private fun Choice(label: String, isChosen: Boolean = false, detail: String? = null, onClick: () -> Unit) {
+internal fun Choice(label: String, isChosen: Boolean = false, detail: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -367,7 +372,7 @@ private fun ShortcutsDialog(usesCommandKey: Boolean, close: () -> Unit) {
 }
 
 @Composable
-private fun Hint(text: String) = Text(
+internal fun Hint(text: String) = Text(
     text,
     Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     style = MaterialTheme.typography.bodyMedium,

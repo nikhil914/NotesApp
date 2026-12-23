@@ -1,5 +1,13 @@
 package dev.nikhil.notepad.app
 
+import dev.nikhil.notepad.data.SecretFile
+import dev.nikhil.notepad.narrator.DesktopAudioOutput
+import dev.nikhil.notepad.narrator.DesktopSupertonic
+import dev.nikhil.notepad.narrator.ElevenLabs
+import dev.nikhil.notepad.narrator.NaturalVoices
+import dev.nikhil.notepad.narrator.SupertonicPack
+import dev.nikhil.notepad.narrator.SynthesizedSpeech
+import dev.nikhil.notepad.narrator.UrlHttpCaller
 import kotlinx.coroutines.Dispatchers
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
@@ -12,13 +20,29 @@ fun desktopPlatform(exit: () -> Unit): AppPlatform {
     val os = System.getProperty("os.name").lowercase()
     val isMac = os.startsWith("mac")
     val format = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+    val folder = dataFolder(isMac, isWindows = os.startsWith("windows"))
     return AppPlatform(
         fileSystem = FileSystem.SYSTEM,
-        dataDirectory = dataFolder(isMac, isWindows = os.startsWith("windows")).toOkioPath(),
+        dataDirectory = folder.toOkioPath(),
         ioDispatcher = Dispatchers.IO,
         dateTimeText = { LocalDateTime.now().format(format) },
         usesCommandKey = isMac,
         exit = exit,
+        speech = desktopSpeech(folder),
+    )
+}
+
+private fun desktopSpeech(folder: File): SpeechSupport {
+    val pack = SupertonicPack(File(folder, "voices"), Dispatchers.IO)
+    val key = SecretFile(FileSystem.SYSTEM, File(folder, "elevenlabs.key").toOkioPath(), Dispatchers.IO)
+    val output = DesktopAudioOutput()
+    return SpeechSupport(
+        providers = listOf(
+            SynthesizedSpeech(NaturalVoices(pack, Dispatchers.IO.limitedParallelism(1), ::DesktopSupertonic), output),
+            SynthesizedSpeech(ElevenLabs(UrlHttpCaller(Dispatchers.IO), key::read), output),
+        ),
+        pack = pack,
+        onlineKey = key,
     )
 }
 

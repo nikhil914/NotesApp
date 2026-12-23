@@ -28,6 +28,8 @@ data class Settings(
     val restoreSession: Boolean = true,
     val newFileEncoding: TextEncoding = TextEncoding.Utf8,
     val newFileLineEnding: LineEnding = LineEnding.Lf,
+    val page: PageStyle = PageStyle(),
+    val narration: NarrationSettings = NarrationSettings(),
 ) {
     fun withFontSize(size: Int): Settings = copy(fontSize = size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE))
 

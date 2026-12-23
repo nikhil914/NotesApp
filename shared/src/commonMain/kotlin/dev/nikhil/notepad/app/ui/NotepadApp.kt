@@ -53,7 +53,9 @@ fun NotepadApp(store: NotepadStore, platform: AppPlatform, onThemeChange: (isDar
     val settings = state.settings
     val dark = isDark(settings.theme)
     val isTouch = platform.isTouchFirst
-    SideEffect { onThemeChange(dark) }
+    val reader = state.reader
+    val barsAreDark = if (reader == null) dark else isDark(settings.page.theme, dark)
+    SideEffect { onThemeChange(barsAreDark) }
 
     val clipboard = rememberEditorClipboard()
     val clipboardActions = remember(clipboard, store) { ClipboardActions(clipboard) { store.state.value.currentView } }
@@ -82,7 +84,7 @@ fun NotepadApp(store: NotepadStore, platform: AppPlatform, onThemeChange: (isDar
         )
     }
 
-    NotepadTheme(dark, isTouch) {
+    NotepadTheme(if (reader == null) appColors(dark) else pageColors(settings.page.theme, dark), isTouch) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Box(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().onPreviewKeyEvent { event ->
@@ -91,6 +93,11 @@ fun NotepadApp(store: NotepadStore, platform: AppPlatform, onThemeChange: (isDar
             ) {
                 // Nothing is drawn until settings are read, so a dark app never flashes white.
                 if (!state.isLoaded) return@Box
+                if (reader != null) {
+                    ReaderScreen(state, reader, store.narration, isTouch, send)
+                    NoticeHost(state.notice, Modifier.align(Alignment.BottomCenter)) { send(AppIntent.DismissNotice(it)) }
+                    return@Box
+                }
                 val comparison = state.dialog as? AppDialog.Comparison
                 Column(Modifier.fillMaxSize()) {
                     if (!state.distractionFree) {
@@ -119,11 +126,12 @@ fun NotepadApp(store: NotepadStore, platform: AppPlatform, onThemeChange: (isDar
                     }
                     val keyboardIsOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     if (isTouch && settings.keyRow && keyboardIsOpen && !state.find.isOpen) KeyRow(send)
+                    if (state.speech.source != null) SpeechBar(state.speech, store.narration, isTouch, send)
                     if (settings.statusBar && !state.distractionFree && !(isTouch && keyboardIsOpen)) StatusBar(state, isTouch, send)
                 }
                 if (comparison != null) CompareScreen(comparison, dark, textStyle, isTouch) { send(AppIntent.CloseDialog) }
             }
-            AppDialogs(state, platform.usesCommandKey, send)
+            AppDialogs(state, store.narration, platform.usesCommandKey, send)
         }
     }
 }

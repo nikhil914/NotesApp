@@ -1,80 +1,100 @@
 package dev.nikhil.notepad.reader
 
 /**
- * Extension point for the ebook reader.
+ * Reads one kind of ebook file.
  *
- * To add a format, implement [BookFormat] and list it where the app is assembled. The app asks each
- * format whether it [accepts][BookFormat.accepts] a picked file, before it falls back to the text
- * editor, so books open from the same file picker and recent files list as text.
- *
- * Planned formats: TXT (chapters found in the text), EPUB (epub4kmp is a candidate) and PDF.
+ * To add a format, implement this and list it where the app is assembled. The app asks each format
+ * whether it [accepts] a picked file before it falls back to the text editor.
  */
 interface BookFormat {
-    val name: String
+    /** Decides from the file name and its first bytes, without parsing the file. */
+    fun accepts(fileName: String, bytes: ByteArray): Boolean
 
-    /** Decides from the file name and its first bytes, without reading the whole file. */
-    fun accepts(fileName: String, firstBytes: ByteArray): Boolean
-
-    /** @throws BookFormatException when the file is damaged or protected. */
-    suspend fun open(source: BookSource): Book
-}
-
-/** Reads the picked file. Implementations wrap the app's file access. */
-interface BookSource {
-    val name: String
-    suspend fun readBytes(): ByteArray
+    /** @throws BookFormatException with a message that can be shown to the user. */
+    suspend fun open(fileName: String, bytes: ByteArray): Book
 }
 
 interface Book {
     val title: String
     val authors: List<String>
+
+    /** BCP 47 tag such as `en`, when the book names one. */
+    val language: String?
+
+    /** Never empty. */
     val chapters: List<ChapterInfo>
 
     /** Loads one chapter at a time, so long books stay light on memory. */
     suspend fun chapter(index: Int): Chapter
 
+    /** Bytes of a [Block.Image], or null when the file is missing or damaged. */
+    suspend fun image(path: String): ByteArray? = null
+
     fun close() = Unit
 }
 
-/** @property depth nesting level in the table of contents, from 0. */
-data class ChapterInfo(val title: String, val depth: Int = 0)
+/**
+ * @property depth nesting level in the table of contents, from 0.
+ * @property size rough length, only used to weigh chapters against each other for the progress.
+ */
+data class ChapterInfo(val title: String, val depth: Int = 0, val size: Long = 1)
 
-data class Chapter(val blocks: List<Block>) {
-    /** Plain text of the chapter. The narrator reads this. */
-    val plainText: String get() = blocks.mapNotNull { it.text }.joinToString("\n\n")
-}
+/** Positions in a chapter count characters of [plainText], which is also what the narrator reads. */
+class Chapter(val blocks: List<Block>) {
+    val plainText: String
 
-sealed interface Block {
-    val text: String?
+    /** Where each block starts in [plainText]. */
+    val starts: List<Int>
 
-    data class Heading(override val text: String, val level: Int) : Block
-    data class Paragraph(override val text: String) : Block
-    data class Image(val bytes: ByteArray, val description: String?) : Block {
-        override val text: String? get() = description
+    init {
+        val text = StringBuilder()
+        starts = blocks.map { block ->
+            if (text.isNotEmpty() && block.text.isNotEmpty()) text.append(SEPARATOR)
+            text.length.also { text.append(block.text) }
+        }
+        plainText = text.toString()
+    }
+
+    /** The block that holds [offset], or the nearest one before it. */
+    fun blockAt(offset: Int): Int = starts.indexOfLast { it <= offset }.coerceAtLeast(0)
+
+    private companion object {
+        const val SEPARATOR = "\n\n"
     }
 }
 
+sealed interface Block {
+    /** What the block adds to the chapter's text. Empty for pictures and dividers. */
+    val text: String
+
+    data class Heading(override val text: String, val level: Int) : Block
+    data class Paragraph(
+        override val text: String,
+        val spans: List<TextSpan> = emptyList(),
+        val kind: ParagraphKind = ParagraphKind.Body,
+    ) : Block
+
+    data class Image(val path: String, val description: String?) : Block {
+        override val text: String get() = ""
+    }
+
+    data object Divider : Block {
+        override val text: String get() = ""
+    }
+}
+
+enum class ParagraphKind { Body, Quote, ListItem, Preformatted }
+
+data class TextSpan(val start: Int, val end: Int, val style: SpanKind)
+
+enum class SpanKind { Bold, Italic }
+
 class BookFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Survives font and margin changes, unlike a page number. */
-data class ReadingPosition(val chapter: Int, val offset: Int)
-
-data class BookBookmark(val position: ReadingPosition, val label: String, val createdAt: Long)
-
-/** Reading mode options, kept apart from the editor's settings. */
-data class ReadingStyle(
-    val fontSize: Int = 18,
-    val lineSpacing: Float = 1.5f,
-    val margin: Int = 24,
-    val theme: ReadingTheme = ReadingTheme.System,
-)
-
-enum class ReadingTheme { System, Light, Sepia, Dark }
-
-/** Stores progress and bookmarks per book. */
-interface ReadingProgressStore {
-    suspend fun position(bookId: String): ReadingPosition?
-    suspend fun savePosition(bookId: String, position: ReadingPosition)
-    suspend fun bookmarks(bookId: String): List<BookBookmark>
-    suspend fun saveBookmarks(bookId: String, bookmarks: List<BookBookmark>)
+/** How far into the whole book a position is, from 0 to 1. */
+fun Book.progress(chapter: Int, fraction: Float): Float {
+    val total = chapters.sumOf { it.size }.coerceAtLeast(1)
+    val before = chapters.take(chapter).sumOf { it.size }
+    val inside = (chapters.getOrNull(chapter)?.size ?: 0) * fraction.coerceIn(0f, 1f)
+    return ((before + inside) / total).coerceIn(0f, 1f)
 }

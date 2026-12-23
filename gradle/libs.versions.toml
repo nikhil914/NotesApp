@@ -7,6 +7,9 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 okio = "3.18.2"
 filekit = "0.17.1"
+ksoup = "0.2.6"
+commonsCompress = "1.28.0"
+sherpa = "2.0.4"
 activityCompose = "1.13.1"
 android-compileSdk = "37"
 android-targetSdk = "37"
@@ -25,6 +28,10 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
+ksoup = { module = "com.fleeksoft.ksoup:ksoup", version.ref = "ksoup" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
+sherpa-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx", version.ref = "sherpa" }
+sherpa-jvm = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm", version.ref = "sherpa" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 
 [plugins]

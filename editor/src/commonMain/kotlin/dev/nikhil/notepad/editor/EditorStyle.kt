@@ -17,6 +17,7 @@ data class EditorColors(
     val bookmark: Color,
     val match: Color,
     val currentMatch: Color,
+    val spoken: Color,
     val bracket: Color,
     val whitespace: Color,
     val scrollbar: Color,

@@ -6,6 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import dev.nikhil.notepad.data.SecretFile
+import dev.nikhil.notepad.narrator.AndroidAudioOutput
+import dev.nikhil.notepad.narrator.AndroidDeviceVoices
+import dev.nikhil.notepad.narrator.AndroidSupertonic
+import dev.nikhil.notepad.narrator.ElevenLabs
+import dev.nikhil.notepad.narrator.NaturalVoices
+import dev.nikhil.notepad.narrator.SupertonicPack
+import dev.nikhil.notepad.narrator.SynthesizedSpeech
+import dev.nikhil.notepad.narrator.UrlHttpCaller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -23,6 +32,24 @@ fun androidPlatform(context: Context): AppPlatform {
         dateTimeText = { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date()) },
         isTouchFirst = true,
         share = { name, bytes -> shareText(app, name, bytes) },
+        speech = androidSpeech(app),
+    )
+}
+
+/** The voices and the key stay out of backups: one is large, the other is secret. */
+private fun androidSpeech(context: Context): SpeechSupport {
+    val folder = context.noBackupFilesDir
+    val pack = SupertonicPack(File(folder, "voices"), Dispatchers.IO)
+    val key = SecretFile(FileSystem.SYSTEM, File(folder, "elevenlabs.key").toOkioPath(), Dispatchers.IO)
+    val output = AndroidAudioOutput()
+    return SpeechSupport(
+        providers = listOf(
+            SynthesizedSpeech(NaturalVoices(pack, Dispatchers.IO.limitedParallelism(1), ::AndroidSupertonic), output),
+            AndroidDeviceVoices(context),
+            SynthesizedSpeech(ElevenLabs(UrlHttpCaller(Dispatchers.IO), key::read), output),
+        ),
+        pack = pack,
+        onlineKey = key,
     )
 }
 

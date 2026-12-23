@@ -2,6 +2,7 @@ package dev.nikhil.notepad.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -12,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.nikhil.notepad.data.EditorFont
+import dev.nikhil.notepad.data.PageTheme
 import dev.nikhil.notepad.data.ThemeMode
 import dev.nikhil.notepad.editor.EditorColors
 import dev.nikhil.notepad.text.TokenType
@@ -68,6 +70,27 @@ private val DarkScheme = darkColorScheme(
     error = Color(0xFFF2B8B5),
 )
 
+/** Light, on paper-like pages. */
+private val SepiaScheme = LightScheme.copy(
+    primary = Color(0xFF7A4E1D),
+    primaryContainer = Color(0xFFEBD3AC),
+    onPrimaryContainer = Color(0xFF3A2408),
+    background = Color(0xFFF7EFDD),
+    onBackground = Color(0xFF3B2F20),
+    surface = Color(0xFFF7EFDD),
+    onSurface = Color(0xFF3B2F20),
+    surfaceVariant = Color(0xFFEDE2C9),
+    onSurfaceVariant = Color(0xFF6A5A43),
+    surfaceTint = Color(0xFFF7EFDD),
+    surfaceContainerLowest = Color(0xFFFBF5E8),
+    surfaceContainerLow = Color(0xFFF7EFDD),
+    surfaceContainer = Color(0xFFF1E7D1),
+    surfaceContainerHigh = Color(0xFFF1E7D1),
+    surfaceContainerHighest = Color(0xFFE6D9BD),
+    outline = Color(0xFF94846A),
+    outlineVariant = Color(0xFFDDCFB2),
+)
+
 private val LightEditor = EditorColors(
     background = Color(0xFFFFFFFF),
     text = Color(0xFF1B1D1F),
@@ -79,6 +102,7 @@ private val LightEditor = EditorColors(
     bookmark = Color(0xFF17667A),
     match = Color(0x80FFD966),
     currentMatch = Color(0xFFFFB03A),
+    spoken = Color(0xFFCDE7EF),
     bracket = Color(0x4017667A),
     whitespace = Color(0xFFB4BBBF),
     scrollbar = Color(0x66606A70),
@@ -109,6 +133,7 @@ private val DarkEditor = EditorColors(
     bookmark = Color(0xFF82CBDE),
     match = Color(0x66C79A2B),
     currentMatch = Color(0xFFA8660A),
+    spoken = Color(0xFF1D4A57),
     bracket = Color(0x5582CBDE),
     whitespace = Color(0xFF596066),
     scrollbar = Color(0x669AA4A9),
@@ -147,10 +172,22 @@ internal val EditorFont.family: FontFamily
         EditorFont.Serif -> FontFamily.Serif
     }
 
+internal fun appColors(dark: Boolean): ColorScheme = if (dark) DarkScheme else LightScheme
+
+/** Colors around and on book pages. [dark] is what the rest of the app uses. */
+internal fun pageColors(theme: PageTheme, dark: Boolean): ColorScheme = when (theme) {
+    PageTheme.System -> appColors(dark)
+    PageTheme.Light -> LightScheme
+    PageTheme.Sepia -> SepiaScheme
+    PageTheme.Dark -> DarkScheme
+}
+
+internal fun isDark(theme: PageTheme, dark: Boolean): Boolean = theme == PageTheme.Dark || theme == PageTheme.System && dark
+
 @Composable
-internal fun NotepadTheme(dark: Boolean, isTouch: Boolean, content: @Composable () -> Unit) {
+internal fun NotepadTheme(colors: ColorScheme, isTouch: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (dark) DarkScheme else LightScheme,
+        colorScheme = colors,
         shapes = Shapes(
             extraSmall = RoundedCornerShape(6.dp),
             small = RoundedCornerShape(6.dp),

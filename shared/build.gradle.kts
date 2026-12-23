@@ -28,6 +28,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:data"))
             api(project(":editor"))
+            api(project(":feature:narrator"))
+            api(project(":feature:reader"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

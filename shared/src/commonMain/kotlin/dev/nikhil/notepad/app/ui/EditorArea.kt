@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.Pane
+import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.app.Tab
 import dev.nikhil.notepad.editor.EditorClipboard
 import dev.nikhil.notepad.editor.EditorOptions
@@ -63,7 +64,7 @@ internal fun EditorArea(state: AppState, setup: EditorSetup, isTouch: Boolean, m
     // A phone keeps its keyboard hidden until the text is tapped.
     val takesFocus = !isTouch && state.dialog == null && !state.find.isOpen
     if (second == null) {
-        PaneEditor(first, Pane.First, takesFocus, setup, modifier.fillMaxSize())
+        PaneEditor(first, Pane.First, takesFocus, state.speech.isAvailable, setup, modifier.fillMaxSize())
         return
     }
     var share by remember { mutableFloatStateOf(0.5f) }
@@ -78,7 +79,8 @@ internal fun EditorArea(state: AppState, setup: EditorSetup, isTouch: Boolean, m
         val panes = @Composable { pane: Pane, size: Modifier ->
             Column(size) {
                 PaneTitle(state, if (pane == Pane.First) first else second, pane, setup.send)
-                PaneEditor(if (pane == Pane.First) first else second, pane, takesFocus && state.focusedPane == pane, setup, Modifier.weight(1f).fillMaxWidth())
+                val hasFocus = takesFocus && state.focusedPane == pane
+                PaneEditor(if (pane == Pane.First) first else second, pane, hasFocus, state.speech.isAvailable, setup, Modifier.weight(1f).fillMaxWidth())
             }
         }
         val line = MaterialTheme.colorScheme.outlineVariant
@@ -121,7 +123,7 @@ private fun PaneTitle(state: AppState, tab: Tab, pane: Pane, send: (AppIntent) -
 }
 
 @Composable
-private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, setup: EditorSetup, modifier: Modifier) = key(tab.id, pane) {
+private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, canReadAloud: Boolean, setup: EditorSetup, modifier: Modifier) = key(tab.id, pane) {
     LaunchedEffect(takesFocus) { if (takesFocus) tab.view(pane).requestFocus() }
     NotepadEditor(
         state = tab.view(pane),
@@ -132,13 +134,13 @@ private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, setup: EditorS
         onZoom = { setup.send(AppIntent.Zoom(it)) },
         onFocused = { setup.send(AppIntent.FocusPane(pane)) },
         contextMenu = { _, dismiss -> PagedMenu(true, dismiss, setup.menus::context) },
-        selectionToolbar = { TouchToolbar(tab, setup) },
+        selectionToolbar = { TouchToolbar(tab, setup, canReadAloud) },
     )
 }
 
-/** Cut, copy and paste above a touch selection. */
+/** Cut, copy, paste and read aloud above a touch selection. */
 @Composable
-private fun TouchToolbar(tab: Tab, setup: EditorSetup) {
+private fun TouchToolbar(tab: Tab, setup: EditorSetup, canReadAloud: Boolean) {
     val hasSelection = !tab.document.primary.isCollapsed
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -150,6 +152,7 @@ private fun TouchToolbar(tab: Tab, setup: EditorSetup) {
             if (hasSelection) {
                 ToolbarText("Cut", setup.actions::cut)
                 ToolbarText("Copy", setup.actions::copy)
+                if (canReadAloud) ToolbarText("Listen") { setup.send(SpeechIntent.Start) }
             }
             ToolbarText("Paste", setup.actions::paste)
             ToolbarText("Select all") { setup.send(AppIntent.Edit(EditorAction.SelectAll)) }

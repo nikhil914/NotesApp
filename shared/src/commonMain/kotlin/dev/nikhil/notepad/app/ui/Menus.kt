@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
+import dev.nikhil.notepad.app.ReaderIntent
+import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.text.EditorAction
 
 internal sealed interface MenuEntry {
@@ -240,6 +242,7 @@ internal class AppMenus(
 
     fun view(): List<MenuEntry> {
         val settings = state.settings
+        val hasText = state.currentTab?.document?.text?.isEmpty() == false
         return listOf(
             MenuEntry.Submenu(
                 "Zoom",
@@ -256,6 +259,10 @@ internal class AppMenus(
             option("Show spaces and tabs", settings.showWhitespace) {
                 AppIntent.ChangeSettings { it.copy(showWhitespace = !it.showWhitespace) }
             },
+            MenuEntry.Divider,
+            item("Read as book", ReaderIntent.ReadTab, enabled = hasText),
+            item("Read aloud", SpeechIntent.Start, keys.plain("F9"), hasText && state.speech.isAvailable),
+            item("Voices…", SpeechIntent.ShowVoices, enabled = state.speech.isAvailable),
             MenuEntry.Divider,
             option("Toolbar", settings.toolbar) { AppIntent.ChangeSettings { it.copy(toolbar = !it.toolbar) } },
             option("Status bar", settings.statusBar) { AppIntent.ChangeSettings { it.copy(statusBar = !it.statusBar) } },
@@ -282,5 +289,6 @@ internal class AppMenus(
         edit("Select next match", EditorAction.SelectNextOccurrence, keys.command("D")),
         edit("Toggle bookmark", EditorAction.ToggleBookmark, keys.command("B")),
         item("Find…", AppIntent.OpenFind(replace = false), keys.command("F")),
+        item("Read aloud", SpeechIntent.Start, keys.plain("F9"), state.speech.isAvailable),
     )
 }

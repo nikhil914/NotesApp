@@ -283,6 +283,7 @@ private fun EditorCanvas(state: EditorState, options: EditorOptions, modifier: M
                     drawRect(colors.currentLine, Offset(0f, block.top), Size(size.width, block.height))
                 }
                 translate(left, block.top) {
+                    state.spoken?.let { drawRange(block, it.start, it.end, colors.spoken) }
                     drawMatches(state, block, colors)
                     for (caret in carets.overlapping(block)) {
                         // The current match has its own color. Two layers on top of each other would be hard to read.

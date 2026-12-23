@@ -41,7 +41,12 @@ data class SavedTab(
 )
 
 @Serializable
-data class SavedSession(val tabs: List<SavedTab> = emptyList(), val activeId: String? = null)
+data class SavedSession(
+    val tabs: List<SavedTab> = emptyList(),
+    val activeId: String? = null,
+    /** The book on screen, if any. */
+    val book: FileRef? = null,
+)
 
 /** A macro in a form that survives new and removed [EditorAction]s. */
 @Serializable

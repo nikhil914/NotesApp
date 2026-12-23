@@ -35,9 +35,21 @@ internal object Icons {
     val Delete = icon("Delete", "M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7")
     val HideKeyboard = icon("HideKeyboard", "M3 5H21V15H3ZM7 9H7.1M12 9H12.1M17 9H17.1M8 12H16M9 19L12 22L15 19")
 
-    private fun icon(name: String, path: String, autoMirror: Boolean = false): ImageVector =
+    val Pause = icon("Pause", "M8 5V19M16 5V19")
+    val SkipBack = icon("SkipBack", "M19 6V18L10 12ZM6 6V18")
+    val SkipForward = icon("SkipForward", "M5 6V18L14 12ZM18 6V18")
+    val Speaker = icon("Speaker", "M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5ZM15.5 9A4.5 4.5 0 0 1 15.5 15M18 6.5A8 8 0 0 1 18 17.5")
+    val Voice = icon("Voice", "M12 4A4 4 0 1 1 12 12A4 4 0 1 1 12 4M5 20C5 16.5 8 15 12 15S19 16.5 19 20")
+    val Timer = icon("Timer", "M12 6A7 7 0 1 1 12 20A7 7 0 1 1 12 6M12 9.5V13L14.5 14.5M9.5 3H14.5")
+    val Bookmark = icon("Bookmark", "M7 4H17V20L12 16L7 20Z")
+    val BookmarkSet = icon("BookmarkSet", "M7 4H17V20L12 16L7 20Z", isFilled = true)
+    val Contents = icon("Contents", "M4 6H4.1M8 6H20M4 12H4.1M8 12H20M4 18H4.1M8 18H20")
+    val Letters = icon("Letters", "M3 18L8 6L13 18M4.8 14H11.2M20.5 12V18M20.5 15A2.8 3 0 1 1 14.9 15A2.8 3 0 1 1 20.5 15")
+
+    private fun icon(name: String, path: String, autoMirror: Boolean = false, isFilled: Boolean = false): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).addPath(
             pathData = addPathNodes(path),
+            fill = if (isFilled) SolidColor(Color.Black) else null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.7f,
             strokeLineCap = StrokeCap.Round,

@@ -1,12 +1,15 @@
 package dev.nikhil.notepad.app
 
 import dev.nikhil.notepad.data.AppStorage
+import dev.nikhil.notepad.data.BookPlace
 import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.data.SavedSession
 import dev.nikhil.notepad.data.SavedTab
 import dev.nikhil.notepad.data.Settings
 import dev.nikhil.notepad.data.withOpened
+import dev.nikhil.notepad.narrator.NarrationState
+import dev.nikhil.notepad.reader.BookFormat
 import dev.nikhil.notepad.text.Caret
 import dev.nikhil.notepad.text.EditingRules
 import dev.nikhil.notepad.text.Language
@@ -54,11 +57,19 @@ class NotepadStore(
     private val dateTimeText: () -> String,
     private val share: (suspend (name: String, bytes: ByteArray) -> Unit)? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    bookFormats: List<BookFormat> = emptyList(),
+    speech: SpeechSupport = SpeechSupport(),
 ) {
     private val mutableState = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     val canShare: Boolean get() = share != null
+
+    private val reader = BookReader(mutableState, storage, bookFormats, scope)
+    private val aloud = ReadAloud(mutableState, speech, reader, scope, ::changeSettings, ::notify)
+
+    /** The sentence being read aloud. It changes too often to be part of [state]. */
+    val narration: StateFlow<NarrationState> get() = aloud.narration
 
     private val search = TextSearch()
     private val recorder = MacroRecorder()
@@ -90,6 +101,7 @@ class NotepadStore(
     suspend fun persist() {
         startup.join()
         autosave?.cancel()
+        reader.save()
         saveSession()
     }
 
@@ -174,13 +186,49 @@ class NotepadStore(
             is AppIntent.ShowDialog -> mutableState.update {
                 it.copy(dialog = intent.dialog, searchResults = if (intent.dialog == AppDialog.SearchOpenFiles) null else it.searchResults)
             }
-            AppIntent.CloseDialog -> closeDialog()
+            AppIntent.CloseDialog -> {
+                aloud.dialogClosed()
+                closeDialog()
+            }
             is AppIntent.DismissNotice -> mutableState.update { if (it.notice?.id == intent.id) it.copy(notice = null) else it }
             AppIntent.ForgetRecentFiles -> {
                 mutableState.update { it.copy(recentFiles = emptyList()) }
                 storage.saveRecentFiles(emptyList())
             }
+
+            is ReaderIntent -> handle(intent)
+            is SpeechIntent -> aloud.handle(intent)
         }
+    }
+
+    private suspend fun handle(intent: ReaderIntent) {
+        when (intent) {
+            ReaderIntent.ReadTab -> current.currentTab?.let { tab ->
+                aloud.stop()
+                reader.open(tab, tab.document.text.toString())
+                scheduleAutosave()
+            }
+            is ReaderIntent.GoTo -> {
+                closeDialog()
+                reader.goTo(intent.place)
+                aloud.chapterTurned()
+            }
+            is ReaderIntent.TurnChapter -> {
+                reader.goTo(BookPlace((current.reader ?: return).chapterIndex + intent.step))
+                aloud.chapterTurned()
+            }
+            is ReaderIntent.Moved -> reader.moved(intent.offset, intent.isAtEnd)
+            ReaderIntent.ToggleBookmark -> reader.toggleBookmark()
+            is ReaderIntent.DeleteBookmark -> reader.delete(intent.bookmark)
+            ReaderIntent.CloseBook -> closeBook()
+        }
+    }
+
+    private suspend fun closeBook() {
+        if (current.reader == null) return
+        aloud.stop()
+        reader.close()
+        scheduleAutosave()
     }
 
     // Startup and session
@@ -205,7 +253,20 @@ class NotepadStore(
                 macros = storage.loadMacros(),
             )
         }
+        if (settings.restoreSession) session.book?.let { restoreBook(it) }
         if (problems.isNotEmpty()) notify("Could not reopen ${problems.joinToString()}.")
+    }
+
+    /** A book that is gone is not worth a message. It is still in the list of recent files. */
+    private suspend fun restoreBook(file: FileRef) {
+        try {
+            val bytes = files.read(file).bytes
+            val format = reader.formatOf(file.name, bytes)
+            val tab = current.tabs.firstOrNull { it.file?.isSameFileAs(file) == true }
+            if (format != null) reader.open(format, file, bytes) else if (tab != null) reader.open(tab, tab.document.text.toString())
+        } catch (_: FileAccessException) {
+            return
+        }
     }
 
     private suspend fun restoreTab(saved: SavedTab): Tab? {
@@ -269,7 +330,7 @@ class NotepadStore(
             )
         }
         try {
-            storage.saveSession(SavedSession(saved, current.activeTabId), backups.mapKeys { it.key.id })
+            storage.saveSession(SavedSession(saved, current.activeTabId, current.reader?.file), backups.mapKeys { it.key.id })
             backups.forEach { (tab, text) -> tab.backedUp = text }
         } catch (error: okio.IOException) {
             notify("Could not back up unsaved text. ${error.message.orEmpty()}")
@@ -358,6 +419,7 @@ class NotepadStore(
     private fun close(tab: Tab) {
         val index = current.tabs.indexOf(tab)
         if (index < 0) return
+        aloud.tabClosed(tab.id)
         val rest = (current.tabs - tab).ifEmpty {
             untitledCount = 0
             listOf(newTab())
@@ -378,10 +440,19 @@ class NotepadStore(
     private suspend fun open(file: FileRef) {
         current.tabs.firstOrNull { it.file?.isSameFileAs(file) == true }?.let {
             closeDialog()
+            closeBook()
             return select(it.id, current.focusedPane)
         }
         mutableState.update { it.copy(isBusy = true, dialog = null) }
         val loaded = files.read(file)
+        reader.formatOf(file.name, loaded.bytes)?.let { format ->
+            aloud.stop()
+            reader.open(format, file, loaded.bytes)
+            mutableState.update { it.copy(isBusy = false) }
+            rememberRecent(file)
+            return scheduleAutosave()
+        }
+        closeBook()
         val decoded = withContext(worker) { TextCodec.decode(loaded.bytes, defaultLineEnding = current.settings.newFileLineEnding) }
         val tab = createTab(newId(), file.name, decoded.text, file, decoded.encoding, decoded.lineEnding, null)
         tab.modifiedAt = loaded.modifiedAt

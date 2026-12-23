@@ -11,10 +11,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.FileKitDocumentFiles
-import dev.nikhil.notepad.app.NotepadStore
 import dev.nikhil.notepad.app.desktopPlatform
 import dev.nikhil.notepad.app.ui.NotepadApp
-import dev.nikhil.notepad.data.AppStorage
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.CoroutineScope
@@ -51,12 +49,7 @@ fun main(arguments: Array<String>) {
 private class DesktopApp(private val scope: CoroutineScope, private val exit: () -> Unit) {
     val platform = desktopPlatform(::quit)
     private val files = FileKitDocumentFiles(platform.ioDispatcher)
-    val store = NotepadStore(
-        storage = AppStorage(platform.fileSystem, platform.dataDirectory, platform.ioDispatcher),
-        files = files,
-        scope = scope,
-        dateTimeText = platform.dateTimeText,
-    )
+    val store = platform.createStore(files, scope)
 
     fun open(paths: List<File>) {
         scope.launch {

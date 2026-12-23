@@ -17,7 +17,7 @@ import okio.IOException
 import okio.Path
 
 /**
- * The app's private files: settings, recent files, macros, and the session with its backups.
+ * The app's private files: settings, recent files, macros, places in books, and the session with its backups.
  *
  * Files are written beside the old one and then moved over it, so a crash in the middle of a save
  * leaves the previous version. Unreadable files count as missing instead of stopping the app.
@@ -69,6 +69,11 @@ class AppStorage(
             null
         }
     }
+
+    /** @param id letters and digits only. */
+    suspend fun loadBook(id: String): SavedBook? = read("books/$id.json", SavedBook.serializer())
+
+    suspend fun saveBook(book: SavedBook) = write("books/${book.id}.json", SavedBook.serializer(), book)
 
     private suspend fun <T> read(name: String, serializer: KSerializer<T>): T? = locked {
         try {

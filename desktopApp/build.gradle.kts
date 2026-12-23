@@ -21,6 +21,18 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.coroutines.swing)
     implementation(libs.filekit.core)
+    runtimeOnly("com.k2fsa.sherpa.onnx:sherpa-onnx-native-lib-${speechPlatform()}:${libs.versions.sherpa.get()}@jar")
+}
+
+/** The speech library has a separate file for each system. */
+fun speechPlatform(): String {
+    val system = System.getProperty("os.name").lowercase()
+    val isArm = System.getProperty("os.arch") in setOf("aarch64", "arm64")
+    return when {
+        system.startsWith("windows") -> if (isArm) "win-arm64" else "win-x64"
+        system.startsWith("mac") -> if (isArm) "osx-aarch64" else "osx-x64"
+        else -> if (isArm) "linux-aarch64" else "linux-x64"
+    }
 }
 
 compose.desktop {
@@ -32,8 +44,8 @@ compose.desktop {
             packageName = "Notepad KMP"
             packageVersion = "1.0.0"
             description = "A simple text editor with power tools"
-            // Used by the native file dialogs.
-            modules("jdk.unsupported", "jdk.security.auth")
+            // Used by the native file dialogs, and by downloads over HTTPS.
+            modules("jdk.unsupported", "jdk.security.auth", "jdk.crypto.ec")
 
             windows {
                 iconFile.set(project.file("icons/notepad.ico"))

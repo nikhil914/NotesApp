@@ -2,7 +2,12 @@ package dev.nikhil.notepad.app
 
 import androidx.compose.ui.window.ComposeUIViewController
 import dev.nikhil.notepad.app.ui.NotepadApp
-import dev.nikhil.notepad.data.AppStorage
+import dev.nikhil.notepad.data.SecretFile
+import dev.nikhil.notepad.narrator.ElevenLabs
+import dev.nikhil.notepad.narrator.IosAudioOutput
+import dev.nikhil.notepad.narrator.IosDeviceVoices
+import dev.nikhil.notepad.narrator.IosHttpCaller
+import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -19,9 +24,11 @@ import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterShortStyle
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.writeToURL
@@ -37,13 +44,7 @@ object IosApp {
     private val platform = iosPlatform()
     private val scope = MainScope()
     private val files = FileKitDocumentFiles(platform.ioDispatcher)
-    private val store = NotepadStore(
-        storage = AppStorage(platform.fileSystem, platform.dataDirectory, platform.ioDispatcher),
-        files = files,
-        scope = scope,
-        dateTimeText = platform.dateTimeText,
-        share = platform.share,
-    )
+    private val store = platform.createStore(files, scope)
 
     fun viewController(): UIViewController = ComposeUIViewController { NotepadApp(store, platform) }
 
@@ -75,7 +76,24 @@ private fun iosPlatform(): AppPlatform {
         usesCommandKey = true,
         isTouchFirst = true,
         share = ::shareText,
+        speech = iosSpeech(support),
     )
+}
+
+private fun iosSpeech(folder: String): SpeechSupport {
+    val key = SecretFile(FileSystem.SYSTEM, privateFolder("$folder/private").toPath() / "elevenlabs.key", Dispatchers.IO)
+    return SpeechSupport(
+        providers = listOf(IosDeviceVoices(), SynthesizedSpeech(ElevenLabs(IosHttpCaller(), key::read), IosAudioOutput())),
+        onlineKey = key,
+    )
+}
+
+/** Makes a folder that is left out of backups. */
+@OptIn(ExperimentalForeignApi::class)
+private fun privateFolder(path: String): String {
+    NSFileManager.defaultManager.createDirectoryAtPath(path, withIntermediateDirectories = true, attributes = null, error = null)
+    NSURL.fileURLWithPath(path).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+    return path
 }
 
 @OptIn(ExperimentalForeignApi::class)

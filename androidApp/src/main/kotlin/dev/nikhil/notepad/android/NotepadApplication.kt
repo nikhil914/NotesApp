@@ -5,9 +5,11 @@ import dev.nikhil.notepad.app.AppPlatform
 import dev.nikhil.notepad.app.FileKitDocumentFiles
 import dev.nikhil.notepad.app.NotepadStore
 import dev.nikhil.notepad.app.androidPlatform
-import dev.nikhil.notepad.data.AppStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Owns the store, so open tabs outlive the activity. */
 class NotepadApplication : Application() {
@@ -24,12 +26,10 @@ class NotepadApplication : Application() {
         super.onCreate()
         platform = androidPlatform(this)
         files = FileKitDocumentFiles(platform.ioDispatcher)
-        store = NotepadStore(
-            storage = AppStorage(platform.fileSystem, platform.dataDirectory, platform.ioDispatcher),
-            files = files,
-            scope = scope,
-            dateTimeText = platform.dateTimeText,
-            share = platform.share,
-        )
+        store = platform.createStore(files, scope)
+        scope.launch {
+            // Speech can only go on in the background when this starts while the app is on screen.
+            store.narration.map { it.isPlaying }.distinctUntilChanged().collect { if (it) NarrationService.startOrPause(this@NotepadApplication, store) }
+        }
     }
 }

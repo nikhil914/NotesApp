@@ -62,7 +62,7 @@ internal fun SettingsDialog(settings: Settings, onDismiss: () -> Unit, send: (Ap
 
 private val NEW_FILE_ENCODINGS = listOf(TextEncoding.Utf8, TextEncoding.Utf8Bom, TextEncoding.Utf16Le)
 
-private val EditorFont.label: String
+internal val EditorFont.label: String
     get() = when (this) {
         EditorFont.Monospace -> "Mono"
         EditorFont.SansSerif -> "Sans"
@@ -89,7 +89,7 @@ private fun Toggle(label: String, isOn: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun <T> Pick(label: String, options: List<T>, chosen: T, name: (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> Pick(label: String, options: List<T>, chosen: T, name: (T) -> String, onPick: (T) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Row(Modifier.padding(top = 2.dp)) {
@@ -99,7 +99,7 @@ private fun <T> Pick(label: String, options: List<T>, chosen: T, name: (T) -> St
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, onStep: (Int) -> Unit) {
+internal fun Stepper(label: String, value: Any, onStep: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 24.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         ToggleChip("−", "Smaller", false, { onStep(-1) })
