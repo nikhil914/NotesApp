@@ -20,7 +20,8 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 - Several carets, column selection, line tools, change case, bookmarks, go to line
 - Syntax colors, matching brackets, visible spaces and tabs
 - Macros, split view, compare two files, distraction-free view, HTML export
-- Ebooks: EPUB files, and any text file as a book, with chapters, bookmarks, progress and four page themes
+- Ebooks: EPUB, PDF and Kindle books without copy protection (MOBI, AZW3), and any text file as a book, with chapters, bookmarks, progress and four page themes
+- PDF files as text that fits the screen, or as the original pages with zoom
 - Read aloud: a selection, a document or a whole book, with the sentence highlighted, speed, skip and a sleep timer
 - Voices that sound like a person and work offline, the device's own voices, or your ElevenLabs voices
 - Files up to 100 MB. Highlighting turns off above 10 million characters.
@@ -45,7 +46,7 @@ You need JDK 17 or newer and Android Studio with API 37. iOS also needs a Mac wi
 | `core/data` | Settings, session, backups, recent files and macros as JSON files |
 | `editor` | The Compose editor view. It draws only the lines on screen. |
 | `shared` | App state and screens |
-| `feature/reader` | Turns EPUB and text files into chapters of plain text with styles |
+| `feature/reader` | Turns EPUB, PDF, Kindle and text files into chapters of plain text with styles |
 | `feature/narrator` | Reads a text aloud sentence by sentence, with the voices of each platform |
 | `androidApp`, `desktopApp`, `iosApp` | Thin hosts for each platform |
 

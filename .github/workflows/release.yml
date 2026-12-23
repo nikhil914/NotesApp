@@ -1,0 +1,156 @@
+name: Android release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', '**/*.md']
+  pull_request:
+    paths: ['androidApp/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/release.yml']
+  workflow_dispatch:
+    inputs:
+      play_upload:
+        description: Upload the signed bundle to the Play internal testing track
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    name: Release bundle and APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Work out the version and whether to release
+        # A push to main releases only when versionName has no tag yet, so merges that
+        # don't bump the version cost a few seconds and nothing else.
+        id: version
+        run: |
+          name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' androidApp/build.gradle.kts)
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' androidApp/build.gradle.kts)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          release=false
+          build=true
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "v$name" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match versionName $name"; exit 1
+            fi
+            release=true
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/v$name" > /dev/null; then
+              echo "v$name is already released; bump versionName to release again."
+              build=false
+            else
+              release=true
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        if: steps.version.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.version.outputs.build == 'true'
+
+      - name: Restore the upload keystore
+        # Pull requests from forks get no secrets; they build unsigned.
+        if: steps.version.outputs.build == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "NOTEPAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not set; a release must be signed"; exit 1
+          fi
+
+      - name: Build the release
+        if: steps.version.outputs.build == 'true'
+        env:
+          NOTEPAD_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          NOTEPAD_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          NOTEPAD_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew :androidApp:bundleRelease :androidApp:assembleRelease --build-cache
+
+      - name: Upload the bundle, APK and R8 mapping
+        if: steps.version.outputs.build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: notepad-release-${{ github.run_number }}
+          path: |
+            androidApp/build/outputs/bundle/release/*.aab
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+
+      - name: Tag and publish the GitHub release
+        id: release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "notepad-$TAG.aab"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "notepad-$TAG.apk"
+          cp androidApp/build/outputs/mapping/release/mapping.txt "mapping-$TAG.txt"
+          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          [ -f "$notes" ] || { echo "Release $TAG" > "$RUNNER_TEMP/notes.txt"; notes="$RUNNER_TEMP/notes.txt"; }
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$notes"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+          gh release upload "$TAG" "notepad-$TAG.apk" "notepad-$TAG.aab" "mapping-$TAG.txt" --clobber
+
+      # Play gets a bundle only when this run published a new GitHub release, or on a manual
+      # run with play_upload ticked. Both paths require the upload key, never debug signing.
+      - name: Decide on the Play upload
+        id: play
+        if: >-
+          vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.PLAY_SERVICE_ACCOUNT != '' &&
+          (steps.release.outputs.created == 'true' ||
+           (github.event_name == 'workflow_dispatch' && inputs.play_upload && steps.version.outputs.build == 'true'))
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          [ -n "$NOTEPAD_KEYSTORE" ] || { echo "::error::No upload key; refusing to send an unsigned bundle to Play"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          if [ -f "$notes" ]; then cp "$notes" "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          else echo "Release $TAG" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"; fi
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Cloud
+        id: gcp
+        if: steps.play.outputs.upload == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+
+      - name: Upload to Play internal testing
+        if: steps.play.outputs.upload == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ steps.gcp.outputs.credentials_file_path }}
+          packageName: dev.nikhil.notepad
+          releaseFiles: androidApp/build/outputs/bundle/release/androidApp-release.aab
+          releaseName: ${{ steps.version.outputs.name }}
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          mappingFile: androidApp/build/outputs/mapping/release/mapping.txt
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew

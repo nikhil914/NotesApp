@@ -11,8 +11,12 @@ import dev.nikhil.notepad.narrator.Voice
 import dev.nikhil.notepad.narrator.VoiceGroup
 import dev.nikhil.notepad.narrator.VoicePack
 import dev.nikhil.notepad.narrator.VoicePackState
+import dev.nikhil.notepad.reader.Block
 import dev.nikhil.notepad.reader.Book
 import dev.nikhil.notepad.reader.BookFormat
+import dev.nikhil.notepad.reader.Chapter
+import dev.nikhil.notepad.reader.ChapterInfo
+import dev.nikhil.notepad.reader.OriginalPage
 import dev.nikhil.notepad.reader.TextBook
 import dev.nikhil.notepad.text.EditorAction
 import kotlinx.coroutines.CompletableDeferred
@@ -86,7 +90,7 @@ class ReadingTest {
     private val filler = "Some words that fill the page. ".repeat(20)
     private val story = "Chapter 1\n\n$filler\n\nChapter 2\n\n$filler\n\nThe very last words."
 
-    private fun TestScope.store(files: DocumentFiles, speech: SpeechSupport = SpeechSupport()): NotepadStore {
+    private fun TestScope.store(files: DocumentFiles, speech: SpeechSupport = SpeechSupport(), format: BookFormat = this@ReadingTest.format): NotepadStore {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val store = NotepadStore(
             AppStorage(disk, "/app".toPath(), dispatcher), files, this, { "NOW" }, worker = dispatcher, bookFormats = listOf(format), speech = speech,
@@ -150,6 +154,56 @@ class ReadingTest {
         val reader = assertNotNull(store(files).reader)
         assertEquals(30, reader.offset)
         assertEquals(1, reader.bookmarks.size)
+    }
+
+    /** Chapters are cut at "#" and pages at "|". An empty chapter is a scan. */
+    private class PrintedBook(text: String) : Book {
+        private val parts = text.split('#')
+        override val title = "Printed"
+        override val authors = emptyList<String>()
+        override val language: String? = null
+        override val chapters = parts.map { ChapterInfo("Part") }
+        override suspend fun chapter(index: Int): Chapter {
+            val text = parts[index]
+            val blocks = if (text.isEmpty()) List(2) { Block.Image("p$it", null, Block.Image.PAGE) } else text.split('|').map { Block.Paragraph(it) }
+            val starts = Chapter(blocks).starts
+            return Chapter(blocks, blocks.indices.map { OriginalPage(it + 1, "p$it", starts[it], 1.4f) })
+        }
+    }
+
+    private fun printed(text: String) = object : BookFormat {
+        override fun accepts(fileName: String, bytes: ByteArray) = true
+        override suspend fun open(fileName: String, bytes: ByteArray): Book = PrintedBook(text)
+    }
+
+    @Test
+    fun theChoiceOfOriginalPagesIsRemembered() = runTest {
+        val files = OneFile("printed.pdf", "file")
+        val first = store(files, format = printed("One.|Two."))
+        send(first, AppIntent.OpenFiles)
+        assertEquals(false, assertNotNull(first.reader).asPages)
+        send(first, ReaderIntent.ShowPages(true), ReaderIntent.Moved(6, isAtEnd = true))
+        assertEquals(2, first.reader?.page)
+        first.persist()
+        assertEquals(true, assertNotNull(store(files, format = printed("One.|Two.")).reader).asPages)
+    }
+
+    @Test
+    fun aPictureOnTheCoverDoesNotMakeABookAScan() = runTest {
+        val store = store(OneFile("printed.pdf", "file"), format = printed("#One.|Two."))
+        send(store, AppIntent.OpenFiles)
+        assertEquals(false, store.reader?.asPages)
+    }
+
+    @Test
+    fun scannedBooksOpenAsPagesAndAreNotReadAloud() = runTest {
+        val speaker = Speaker(VoiceGroup.Device)
+        val store = store(OneFile("scan.pdf", "file"), SpeechSupport(listOf(speaker)), printed(""))
+        send(store, AppIntent.OpenFiles)
+        assertEquals(true, store.reader?.asPages)
+        send(store, SpeechIntent.Start)
+        assertEquals(emptyList(), speaker.spoken)
+        assertNotNull(store.state.value.notice)
     }
 
     @Test

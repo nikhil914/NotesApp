@@ -131,7 +131,7 @@ fun NotepadApp(store: NotepadStore, platform: AppPlatform, onThemeChange: (isDar
                 }
                 if (comparison != null) CompareScreen(comparison, dark, textStyle, isTouch) { send(AppIntent.CloseDialog) }
             }
-            AppDialogs(state, store.narration, platform.usesCommandKey, send)
+            AppDialogs(state, store.narration, platform.usesCommandKey, platform.version, send)
         }
     }
 }

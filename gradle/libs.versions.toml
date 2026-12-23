@@ -10,6 +10,8 @@ filekit = "0.17.1"
 ksoup = "0.2.6"
 commonsCompress = "1.28.0"
 sherpa = "2.0.4"
+pdfium = "2.0.3"
+pdfbox = "3.0.8"
 activityCompose = "1.13.1"
 android-compileSdk = "37"
 android-targetSdk = "37"
@@ -32,6 +34,8 @@ ksoup = { module = "com.fleeksoft.ksoup:ksoup", version.ref = "ksoup" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 sherpa-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx", version.ref = "sherpa" }
 sherpa-jvm = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm", version.ref = "sherpa" }
+pdfium-android = { module = "io.legere:pdfiumandroid", version.ref = "pdfium" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 
 [plugins]
