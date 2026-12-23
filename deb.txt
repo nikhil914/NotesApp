@@ -1,0 +1,23 @@
+-rw-r--r-- root/root       227 2026-12-23 11:13 ./opt/notepad-kmp/lib/notepad-kmp-Notepad_KMP-MimeInfo.xml
+-rw-r--r-- root/root       232 2026-12-23 11:13 ./opt/notepad-kmp/lib/notepad-kmp-Notepad_KMP.desktop
+drwxr-xr-x root/root         0 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/
+-rw-r--r-- root/root      2114 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/ADDITIONAL_LICENSE_INFO
+-rw-r--r-- root/root      1514 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/ASSEMBLY_EXCEPTION
+-rw-r--r-- root/root     19274 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/LICENSE
+-rw-r--r-- root/root     11196 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/bcel.md
+-rw-r--r-- root/root      3761 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/dom.md
+-rw-r--r-- root/root      1448 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/jcup.md
+-rw-r--r-- root/root     13477 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/xalan.md
+-rw-r--r-- root/root     11848 2026-12-23 11:13 ./opt/notepad-kmp/lib/runtime/legal/java.xml/xerces.md
+[Desktop Entry]
+Name=Notepad KMP
+Comment=A simple text editor with power tools
+Exec="/opt/notepad-kmp/bin/Notepad KMP"
+Icon=/opt/notepad-kmp/lib/Notepad_KMP.png
+Terminal=false
+Type=Application
+Categories=Unknown
+MimeType=text/plain
+vim.desktop
+second launch exit 0
+1

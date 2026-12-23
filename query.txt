@@ -1,0 +1,23 @@
+== -t text/plain -d content://a/1
+3 activities found:
+  Activity #0:
+    priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+    com.android.chrome/com.google.android.apps.chrome.IntentDispatcher
+  Activity #1:
+    priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+    com.android.htmlviewer/.HTMLViewerActivity
+  Activity #2:
+    priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+    dev.nikhil.notepad/.android.MainActivity
+== -t application/octet-stream -d content://a/x/note.txt
+1 activities found:
+  Activity #0:
+    priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+    dev.nikhil.notepad/.android.MainActivity
+== -t application/octet-stream -d content://a/com.b.c/my.note.txt
+1 activities found:
+  Activity #0:
+    priority=0 preferredOrder=0 match=0x608000 specificIndex=-1 isDefault=true
+    dev.nikhil.notepad/.android.MainActivity
+== -t application/octet-stream -d content://a/x/photo.bin
+No activities found
