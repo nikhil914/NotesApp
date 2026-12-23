@@ -1,0 +1,7 @@
+// Fill in your team to run on a device. The simulator works without it.
+TEAM_ID =
+
+PRODUCT_NAME = Notepad
+PRODUCT_BUNDLE_IDENTIFIER = dev.nikhil.notepad
+CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 1.0.0

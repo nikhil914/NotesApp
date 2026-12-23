@@ -1,0 +1,55 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.compose.compiler)
+}
+
+kotlin {
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation(project(":shared"))
+    implementation(compose.desktop.currentOs)
+    implementation(libs.coroutines.swing)
+    implementation(libs.filekit.core)
+}
+
+compose.desktop {
+    application {
+        mainClass = "dev.nikhil.notepad.desktop.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+            packageName = "Notepad KMP"
+            packageVersion = "1.0.0"
+            description = "A simple text editor with power tools"
+            // Used by the native file dialogs.
+            modules("jdk.unsupported", "jdk.security.auth")
+
+            windows {
+                iconFile.set(project.file("icons/notepad.ico"))
+                menu = true
+                shortcut = true
+                // Lets a newer installer replace an older version. Never change it.
+                upgradeUuid = "663c2bb0-1f79-41e7-bb07-08608ed298ff"
+            }
+            macOS {
+                iconFile.set(project.file("icons/notepad.icns"))
+                bundleID = "dev.nikhil.notepad"
+            }
+            linux {
+                iconFile.set(project.file("icons/notepad.png"))
+                packageName = "notepad-kmp"
+            }
+        }
+    }
+}

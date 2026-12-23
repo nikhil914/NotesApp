@@ -1,0 +1,81 @@
+package dev.nikhil.notepad.desktop
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import dev.nikhil.notepad.app.AppIntent
+import dev.nikhil.notepad.app.FileKitDocumentFiles
+import dev.nikhil.notepad.app.NotepadStore
+import dev.nikhil.notepad.app.desktopPlatform
+import dev.nikhil.notepad.app.ui.NotepadApp
+import dev.nikhil.notepad.data.AppStorage
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import java.awt.Desktop
+import java.awt.Dimension
+import java.awt.desktop.OpenFilesHandler
+import java.io.File
+import javax.imageio.ImageIO
+
+fun main(arguments: Array<String>) {
+    FileKit.init(appId = "dev.nikhil.notepad")
+    val scope = MainScope()
+    application {
+        val app = remember {
+            DesktopApp(scope, ::exitApplication).also { it.open(arguments.map(::File)) }
+        }
+        LaunchedEffect(Unit) { app.listenForFiles() }
+
+        val state by app.store.state.collectAsState()
+        val tab = state.currentTab
+        val title = if (tab == null) "Notepad" else (if (tab.isModified) "*" else "") + tab.title + " - Notepad"
+        Window(onCloseRequest = app::quit, state = rememberWindowState(size = DpSize(1000.dp, 700.dp)), title = title) {
+            LaunchedEffect(Unit) {
+                window.minimumSize = Dimension(360, 320)
+                window.iconImage = ImageIO.read(DesktopApp::class.java.getResource("/icon.png"))
+            }
+            NotepadApp(app.store, app.platform)
+        }
+    }
+}
+
+private class DesktopApp(private val scope: CoroutineScope, private val exit: () -> Unit) {
+    val platform = desktopPlatform(::quit)
+    private val files = FileKitDocumentFiles(platform.ioDispatcher)
+    val store = NotepadStore(
+        storage = AppStorage(platform.fileSystem, platform.dataDirectory, platform.ioDispatcher),
+        files = files,
+        scope = scope,
+        dateTimeText = platform.dateTimeText,
+    )
+
+    fun open(paths: List<File>) {
+        scope.launch {
+            for (path in paths) store.dispatch(AppIntent.OpenFile(files.reference(PlatformFile(path.absoluteFile))))
+        }
+    }
+
+    /** macOS hands over files as events. Other systems pass them as arguments. */
+    fun listenForFiles() {
+        if (!Desktop.isDesktopSupported()) return
+        val desktop = Desktop.getDesktop()
+        if (desktop.isSupported(Desktop.Action.APP_OPEN_FILE)) desktop.setOpenFileHandler(OpenFilesHandler { open(it.files) })
+    }
+
+    /** Unsaved text goes into the session, so closing never has to ask. */
+    fun quit() {
+        scope.launch {
+            store.persist()
+            exit()
+        }
+    }
+}
