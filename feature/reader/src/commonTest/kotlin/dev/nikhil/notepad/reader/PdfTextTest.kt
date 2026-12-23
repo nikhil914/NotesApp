@@ -70,11 +70,12 @@ class PdfTextTest {
 
     @Test
     fun largerTextIsAHeading() {
-        line("Chapter One", 60f, size = 20f)
+        line("Chapter One .", 40f, size = 20f)
+        line("The Storm", 70f, size = 20f)
         line(full("The story begins "), 100f)
         line("here.", 112f)
         val blocks = chapter(page()).blocks
-        assertEquals(Block.Heading("Chapter One", 1), blocks[0])
+        assertEquals(Block.Heading("Chapter One. The Storm", 1), blocks[0])
         assertIs<Block.Paragraph>(blocks[1])
     }
 
