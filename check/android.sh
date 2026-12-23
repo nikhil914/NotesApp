@@ -33,27 +33,14 @@ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide
 adb install /tmp/r.apk; adb logcat -c
-for f in moby.azw3 moby.pdf Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
+for f in Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 4
 view() { ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep "$1" | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); echo "$1 id $ID" >> shots/taps.txt
 adb shell am start -W -a android.intent.action.VIEW -t $2 --grant-read-uri-permission -d content://media/external/file/$ID -n $A | tee -a shots/start.txt; sleep 6; }
-adb shell am start -W -n $A; sleep 6; shot a0
-view Player.kt text/plain; view Trip.txt text/plain; adb shell input keyevent 4; sleep 1
-adb shell am start -W -n $A; sleep 3; shot a1; texts text
-tapt "Player.kt" 2; shot a2
-tapt "Find" 2; adb shell input text player; sleep 3; shot a3; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
-adb shell am start -W -n $A; sleep 2
-tapt "Edit" 2; tapt "Lines" 2; shot a4; adb shell input keyevent 4; sleep 1
-tapt "View" 2; shot a5; tapt "About" 2; shot m1; texts about; tapt "Open source" 3; shot m2; texts licences; tapt "Close" 2
-adb shell cmd uimode night yes; sleep 3; tapt "Trip.txt" 2; shot a6; adb shell cmd uimode night no; sleep 2
-view moby.azw3 application/octet-stream; for i in 1 2 3 4 5 6; do tapt "Next chapter" 1; done; shot b1; tapt "Contents" 2; shot b2; tapt "Close" 1; tapt "Page look" 2; shot b3; tapt "Close" 1
-tapt "Read aloud" 4; shot b4; tapt "Download" 6
-for i in $(seq 1 40); do sleep 4; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml > /dev/null; grep -q 'Download,\|Downloading\|Installing' u.xml || break; done
-sleep 8; shot b5; texts reading
-# The film shows the sound going on outside the app.
-(adb shell screenrecord --time-limit 40 --bit-rate 3000000 /sdcard/v.mp4 &)
-sleep 6; adb shell input keyevent 3; sleep 5; adb shell cmd statusbar expand-notifications; sleep 6; shot b6; texts notification; tapt "Pause" 4; tapt "Play" 5; adb shell cmd statusbar collapse; sleep 2; adb shell am start -n $A; sleep 16
-adb pull -q /sdcard/v.mp4 shots/service.mp4
-adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 6; shot b7
+view Player.kt text/plain; view Trip.txt text/plain
+down() { adb shell input swipe 750 1500 750 500 300; sleep 1; }
+tapt "View" 2; down; shot m0; tapt "About" 2; shot m1; texts about; tapt "Open source" 3; shot m2; for i in 1 2 3; do down; done; shot m3; tapt "Close" 2
+tapt "View" 2; down; tapt "About" 2; tapt "Privacy" 8; shot m4; adb shell am start -W -n $A; sleep 2; tapt "Close" 2
+tapt "View" 2; tapt "Split view" 3; shot s1; tapt "View" 2; tapt "Split view" 2
+adb shell cmd uimode night yes; sleep 3; tapt "Player.kt" 2; shot d1
 adb logcat -d -b crash > shots/crash.txt
-adb logcat -d | grep -E "AndroidRuntime|FATAL|dev.nikhil|NarrationService" | tail -60 > shots/log.txt

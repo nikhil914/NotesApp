@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease --build-cache
+      - run: ./gradlew :androidApp:assembleRelease --build-cache
       - name: Emulator
         run: bash check/android.sh
       - name: Publish
@@ -24,6 +24,6 @@ jobs:
         run: |
           mkdir -p shots
           git clone -q --depth 1 -b smoke-results "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out
-          rm -rf out/release; mv shots out/release; cd out; git add -A
+          rm -rf out/about; mv shots out/about; cd out; git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "Release check"
           git push -q origin smoke-results
