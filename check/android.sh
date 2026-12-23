@@ -39,8 +39,11 @@ view() { ID=$(adb shell content query --uri content://media/external/file --proj
 adb shell am start -W -a android.intent.action.VIEW -t $2 --grant-read-uri-permission -d content://media/external/file/$ID -n $A | tee -a shots/start.txt; sleep 6; }
 view Player.kt text/plain; view Trip.txt text/plain
 down() { adb shell input swipe 750 1500 750 500 300; sleep 1; }
-tapt "View" 2; down; shot m0; tapt "About" 2; shot m1; texts about; tapt "Open source" 3; shot m2; for i in 1 2 3; do down; done; shot m3; tapt "Close" 2
-tapt "View" 2; down; tapt "About" 2; tapt "Privacy" 8; shot m4; adb shell am start -W -n $A; sleep 2; tapt "Close" 2
+tapt "View" 2; down; tapt "About" 2; tapt "Privacy" 8; shot m4; adb shell dumpsys activity activities | grep -E 'ResumedActivity' > shots/browser.txt; adb logcat -d | grep 'START u0' | tail -3 >> shots/browser.txt
+adb shell am start -W -n $A; sleep 2; tapt "Close" 2
 tapt "View" 2; tapt "Split view" 3; shot s1; tapt "View" 2; tapt "Split view" 2
-adb shell cmd uimode night yes; sleep 3; tapt "Player.kt" 2; shot d1
-adb logcat -d -b crash > shots/crash.txt
+adb shell cmd uimode night yes; sleep 3; tapt "Player.kt" 2; shot d1; adb shell cmd uimode night no; sleep 2
+tapt "View" 2; down; tapt "About" 2; tapt "Open source" 3; down; down
+adb shell uiautomator dump /sdcard/u.xml > shots/dump.txt 2>&1; adb pull /sdcard/u.xml shots/u.xml >> shots/dump.txt 2>&1
+adb shell input tap 875 1699; sleep 2; shot m5
+adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE 'uiautomator|dev.nikhil|AndroidRuntime' | tail -60 > shots/log.txt
