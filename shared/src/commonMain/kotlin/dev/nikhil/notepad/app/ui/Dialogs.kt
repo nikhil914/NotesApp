@@ -55,12 +55,14 @@ import dev.nikhil.notepad.text.TextEncoding
 
 /** Shows the dialog the state asks for. The comparison is a full screen and is shown elsewhere. */
 @Composable
-internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, usesCommandKey: Boolean, send: (AppIntent) -> Unit) {
+internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, usesCommandKey: Boolean, version: String?, send: (AppIntent) -> Unit) {
     val close = { send(AppIntent.CloseDialog) }
     when (val dialog = state.dialog) {
         null, is AppDialog.Comparison -> Unit
         AppDialog.Settings -> SettingsDialog(state.settings, close, send)
         AppDialog.Shortcuts -> ShortcutsDialog(usesCommandKey, close)
+        AppDialog.About -> AboutDialog(version, close, send)
+        AppDialog.Licences -> LicencesDialog(close)
         AppDialog.GoToLine -> GoToLineDialog(state, close, send)
         AppDialog.RecentFiles -> RecentFilesDialog(state, close, send)
         AppDialog.SearchOpenFiles -> SearchDialog(state, close, send)
