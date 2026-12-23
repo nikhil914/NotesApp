@@ -44,6 +44,8 @@ internal object Icons {
     val Bookmark = icon("Bookmark", "M7 4H17V20L12 16L7 20Z")
     val BookmarkSet = icon("BookmarkSet", "M7 4H17V20L12 16L7 20Z", isFilled = true)
     val Contents = icon("Contents", "M4 6H4.1M8 6H20M4 12H4.1M8 12H20M4 18H4.1M8 18H20")
+    val Page = icon("Page", "M6 3H14L19 8V21H6ZM14 3V8H19")
+    val Paragraphs = icon("Paragraphs", "M4 5H20M4 9H20M4 13H14M4 18H20")
     val Letters = icon("Letters", "M3 18L8 6L13 18M4.8 14H11.2M20.5 12V18M20.5 15A2.8 3 0 1 1 14.9 15A2.8 3 0 1 1 20.5 15")
 
     private fun icon(name: String, path: String, autoMirror: Boolean = false, isFilled: Boolean = false): ImageVector =

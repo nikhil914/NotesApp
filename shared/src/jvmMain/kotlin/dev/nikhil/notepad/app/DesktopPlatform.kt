@@ -8,6 +8,7 @@ import dev.nikhil.notepad.narrator.NaturalVoices
 import dev.nikhil.notepad.narrator.SupertonicPack
 import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import dev.nikhil.notepad.narrator.UrlHttpCaller
+import dev.nikhil.notepad.reader.PdfBoxEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -30,6 +31,7 @@ fun desktopPlatform(exit: () -> Unit): AppPlatform {
         usesCommandKey = isMac,
         exit = exit,
         speech = desktopSpeech(folder),
+        pdf = PdfBoxEngine(),
     )
 }
 

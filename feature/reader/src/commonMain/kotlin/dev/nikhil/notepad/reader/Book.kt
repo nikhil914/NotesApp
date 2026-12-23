@@ -42,8 +42,12 @@ interface Book {
  */
 data class ChapterInfo(val title: String, val depth: Int = 0, val size: Long = 1)
 
-/** Positions in a chapter count characters of [plainText], which is also what the narrator reads. */
-class Chapter(val blocks: List<Block>) {
+/**
+ * Positions in a chapter count characters of [plainText], which is also what the narrator reads.
+ *
+ * @property pages the original pages, for books that have a fixed look. Empty for all others.
+ */
+class Chapter(val blocks: List<Block>, val pages: List<OriginalPage> = emptyList()) {
     val plainText: String
 
     /** Where each block starts in [plainText]. */
@@ -61,13 +65,26 @@ class Chapter(val blocks: List<Block>) {
     /** The block that holds [offset], or the nearest one before it. */
     fun blockAt(offset: Int): Int = starts.indexOfLast { it <= offset }.coerceAtLeast(0)
 
+    /** The original page that holds [offset], as an index into [pages]. */
+    fun pageAt(offset: Int): Int = pages.indexOfLast { it.start <= offset }.coerceAtLeast(0)
+
     private companion object {
         const val SEPARATOR = "\n\n"
     }
 }
 
+/**
+ * A page as it was printed.
+ *
+ * @property number as people count, from 1.
+ * @property path the picture of the page, for [Book.image].
+ * @property start where the page begins in the chapter's text.
+ * @property shape height divided by width.
+ */
+data class OriginalPage(val number: Int, val path: String, val start: Int, val shape: Float)
+
 sealed interface Block {
-    /** What the block adds to the chapter's text. Empty for pictures and dividers. */
+    /** What the block adds to the chapter's text. Empty for dividers and most pictures. */
     val text: String
 
     data class Heading(override val text: String, val level: Int) : Block
@@ -77,8 +94,11 @@ sealed interface Block {
         val kind: ParagraphKind = ParagraphKind.Body,
     ) : Block
 
-    data class Image(val path: String, val description: String?) : Block {
-        override val text: String get() = ""
+    data class Image(val path: String, val description: String?, override val text: String = "") : Block {
+        companion object {
+            /** Stands in the text for a page that is only a picture, so that each of these pages has its own position. */
+            const val PAGE = "\uFFFC"
+        }
     }
 
     data object Divider : Block {

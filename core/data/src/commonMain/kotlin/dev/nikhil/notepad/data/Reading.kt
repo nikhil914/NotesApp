@@ -45,6 +45,8 @@ data class SavedBook(
     val title: String = "",
     val place: BookPlace = BookPlace(),
     val bookmarks: List<BookBookmark> = emptyList(),
+    /** Whether the original pages were shown. Null until the user chooses. */
+    val asPages: Boolean? = null,
 )
 
 /** One short secret, such as a key for an online service. Keep [path] out of backups. */

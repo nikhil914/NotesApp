@@ -5,6 +5,7 @@ import dev.nikhil.notepad.data.BookBookmark
 import dev.nikhil.notepad.data.BookPlace
 import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedBook
+import dev.nikhil.notepad.reader.Block
 import dev.nikhil.notepad.reader.Book
 import dev.nikhil.notepad.reader.BookFormat
 import dev.nikhil.notepad.reader.BookFormatException
@@ -20,12 +21,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString.Companion.encodeUtf8
-import okio.ByteString.Companion.toByteString
+import okio.HashingSink
+import okio.blackholeSink
+import okio.buffer
 
 /**
  * The open book.
  *
  * @property offset where the reader is, in characters of the chapter's text.
+ * @property asPages shows the pages as they were printed, for books that have them.
  * @property jump counts the times the page has to move to [offset]. Scrolling changes only [offset].
  */
 data class ReaderState(
@@ -38,8 +42,11 @@ data class ReaderState(
     val jump: Int = 0,
     val isAtEnd: Boolean = false,
     val bookmarks: List<BookBookmark> = emptyList(),
+    val asPages: Boolean = false,
 ) {
     val chapterTitle: String get() = book.chapters[chapterIndex].title
+    /** Number of the printed page, for books that have such pages. */
+    val page: Int? get() = chapter.pages.getOrNull(chapter.pageAt(offset))?.number
     val hasNext: Boolean get() = chapterIndex < book.chapters.lastIndex
     val progress: Float
         get() = book.progress(chapterIndex, if (isAtEnd) 1f else offset.toFloat() / chapter.plainText.length.coerceAtLeast(1))
@@ -60,6 +67,7 @@ sealed interface ReaderIntent : AppIntent {
 
     /** The page was scrolled. */
     data class Moved(val offset: Int, val isAtEnd: Boolean) : ReaderIntent
+    data class ShowPages(val asPages: Boolean) : ReaderIntent
     data object ToggleBookmark : ReaderIntent
     data class DeleteBookmark(val bookmark: BookBookmark) : ReaderIntent
     data object CloseBook : ReaderIntent
@@ -91,7 +99,7 @@ internal class BookReader(
         } catch (error: BookFormatException) {
             throw FileAccessException(error.message.orEmpty(), error)
         }
-        show(bytes.toByteString().sha256().hex(), book, file)
+        show(fingerprint(bytes), book, file)
     }
 
     /** Text files change while they are edited, so they are recognized by their place instead of their content. */
@@ -111,6 +119,8 @@ internal class BookReader(
                     id, book, file, index, chapter,
                     offset = (saved?.place?.offset ?: 0).coerceIn(0, chapter.plainText.length),
                     bookmarks = saved?.bookmarks.orEmpty(),
+                    // A scanned book has no text, so its pages are all there is to see.
+                    asPages = chapter.pages.isNotEmpty() && (saved?.asPages ?: chapter.blocks.all { it is Block.Image }),
                 ),
             )
         }
@@ -138,12 +148,14 @@ internal class BookReader(
         if (offset != reader.offset || isAtEnd != reader.isAtEnd) change { it.copy(offset = offset, isAtEnd = isAtEnd) }
     }
 
+    fun showPages(asPages: Boolean) = change { it.copy(asPages = asPages && it.chapter.pages.isNotEmpty(), jump = it.jump + 1) }
+
     fun toggleBookmark() = change { reader ->
         val here = reader.bookmarksHere
         if (here.isNotEmpty()) return@change reader.copy(bookmarks = reader.bookmarks - here.toSet())
         val text = reader.chapter.plainText
-        val preview = text.substring(reader.offset, minOf(text.length, reader.offset + PREVIEW_LENGTH)).replace('\n', ' ').trim()
-        val added = BookBookmark(BookPlace(reader.chapterIndex, reader.offset), preview)
+        val preview = text.substring(reader.offset, minOf(text.length, reader.offset + PREVIEW_LENGTH)).replace(Block.Image.PAGE, "").replace('\n', ' ').trim()
+        val added = BookBookmark(BookPlace(reader.chapterIndex, reader.offset), preview.ifEmpty { reader.page?.let { "Page $it" }.orEmpty() })
         reader.copy(bookmarks = (reader.bookmarks + added).sortedBy { it.place })
     }
 
@@ -163,7 +175,15 @@ internal class BookReader(
 
     private suspend fun write() {
         val reader = current ?: return
-        storage.saveBook(SavedBook(reader.id, reader.book.title, BookPlace(reader.chapterIndex, reader.offset), reader.bookmarks))
+        val asPages = reader.asPages.takeIf { reader.chapter.pages.isNotEmpty() }
+        storage.saveBook(SavedBook(reader.id, reader.book.title, BookPlace(reader.chapterIndex, reader.offset), reader.bookmarks, asPages))
+    }
+
+    /** Reads the bytes in place, because a second copy of a large book may not fit into memory. */
+    private fun fingerprint(bytes: ByteArray): String {
+        val hash = HashingSink.sha256(blackholeSink())
+        hash.buffer().write(bytes).close()
+        return hash.hash.hex()
     }
 
     private suspend fun load(book: Book, index: Int): Chapter = try {

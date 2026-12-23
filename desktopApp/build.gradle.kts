@@ -17,6 +17,7 @@ java {
 }
 
 dependencies {
+    testImplementation(kotlin("test"))
     implementation(project(":shared"))
     implementation(compose.desktop.currentOs)
     implementation(libs.coroutines.swing)
@@ -41,6 +42,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+            fileAssociation(mimeType = "text/plain", extension = "txt", description = "Text document")
             packageName = "Notepad KMP"
             packageVersion = "1.0.0"
             description = "A simple text editor with power tools"
