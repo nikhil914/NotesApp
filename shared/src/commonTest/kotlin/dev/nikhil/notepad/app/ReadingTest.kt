@@ -144,6 +144,15 @@ class ReadingTest {
     }
 
     @Test
+    fun thePlaceAndBookmarksAreSavedWithoutLeavingTheApp() = runTest {
+        val files = OneFile("story.epub", story)
+        send(store(files), AppIntent.OpenFiles, ReaderIntent.Moved(30, isAtEnd = false), ReaderIntent.ToggleBookmark)
+        val reader = assertNotNull(store(files).reader)
+        assertEquals(30, reader.offset)
+        assertEquals(1, reader.bookmarks.size)
+    }
+
+    @Test
     fun narrationGoesOnWithTheNextChapterAndTakesThePageAlong() = runTest {
         val speaker = Speaker(VoiceGroup.Device)
         val store = store(OneFile("story.epub", story), SpeechSupport(listOf(speaker)))

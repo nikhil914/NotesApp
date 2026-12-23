@@ -158,6 +158,10 @@ internal class BookReader(
 
     suspend fun save() {
         saving?.cancel()
+        write()
+    }
+
+    private suspend fun write() {
         val reader = current ?: return
         storage.saveBook(SavedBook(reader.id, reader.book.title, BookPlace(reader.chapterIndex, reader.offset), reader.bookmarks))
     }
@@ -173,7 +177,7 @@ internal class BookReader(
         saving?.cancel()
         saving = scope.launch {
             delay(SAVE_DELAY_MILLIS)
-            save()
+            write()
         }
     }
 
