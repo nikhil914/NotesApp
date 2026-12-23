@@ -12,6 +12,9 @@ interface BookFormat {
 
     /** @throws BookFormatException with a message that can be shown to the user. */
     suspend fun open(fileName: String, bytes: ByteArray): Book
+
+    /** The file that was opened last, if this format keeps a copy. It helps when the original can not be read again. */
+    suspend fun lastOpened(): ByteArray? = null
 }
 
 interface Book {

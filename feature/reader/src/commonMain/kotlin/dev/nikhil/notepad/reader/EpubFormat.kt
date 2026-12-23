@@ -34,8 +34,17 @@ class EpubFormat(
         return fileName.endsWith(".epub", ignoreCase = true) || bytes.decodeToString(30, 58) == "mimetypeapplication/epub+zip"
     }
 
+    private val copy = workFolder / "open.epub"
+
+    override suspend fun lastOpened(): ByteArray? = withContext(dispatcher) {
+        try {
+            fileSystem.read(copy) { readByteArray() }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
     override suspend fun open(fileName: String, bytes: ByteArray): Book = withContext(dispatcher) {
-        val copy = workFolder / "open.epub"
         try {
             fileSystem.createDirectories(workFolder)
             fileSystem.write(copy) { write(bytes) }

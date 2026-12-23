@@ -45,7 +45,7 @@ class SupertonicPack(
 
     private val mutableState = MutableStateFlow(if (isReady) VoicePackState.Ready else VoicePackState.Missing)
     override val state: StateFlow<VoicePackState> = mutableState.asStateFlow()
-    override val downloadMegabytes = (source.bytes / 1_000_000).toInt()
+    override val downloadMegabytes = ((source.bytes + 500_000) / 1_000_000).toInt()
 
     override suspend fun install() {
         if (!busy.tryLock()) return

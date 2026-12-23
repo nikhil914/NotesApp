@@ -38,14 +38,21 @@ class ReadingTest {
     private class OneFile(private val name: String, private val text: String) : DocumentFiles {
         override suspend fun pickToOpen() = listOf(FileRef(name, name, name))
         override suspend fun pickToSave(suggestedName: String): FileRef? = null
-        override suspend fun read(file: FileRef) = LoadedFile(text.encodeToByteArray(), 1)
+        var isReadable = true
+        override suspend fun read(file: FileRef) =
+            if (isReadable) LoadedFile(text.encodeToByteArray(), 1) else throw FileAccessException("Could not open $name.")
         override suspend fun write(file: FileRef, bytes: ByteArray) = SavedFile(file, 2)
         override suspend fun modifiedAt(file: FileRef): Long = 1
     }
 
-    private object FakeFormat : BookFormat {
+    private class FakeFormat : BookFormat {
+        private var copy: ByteArray? = null
+        override suspend fun lastOpened() = copy
         override fun accepts(fileName: String, bytes: ByteArray) = fileName.endsWith(".epub")
-        override suspend fun open(fileName: String, bytes: ByteArray): Book = TextBook("Story", bytes.decodeToString(), "en")
+        override suspend fun open(fileName: String, bytes: ByteArray): Book {
+            copy = bytes
+            return TextBook("Story", bytes.decodeToString(), "en")
+        }
     }
 
     /** Finishes a sentence only when the test says so. */
@@ -74,6 +81,7 @@ class ReadingTest {
         }
     }
 
+    private val format = FakeFormat()
     private val disk = FakeFileSystem()
     private val filler = "Some words that fill the page. ".repeat(20)
     private val story = "Chapter 1\n\n$filler\n\nChapter 2\n\n$filler\n\nThe very last words."
@@ -81,7 +89,7 @@ class ReadingTest {
     private fun TestScope.store(files: DocumentFiles, speech: SpeechSupport = SpeechSupport()): NotepadStore {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val store = NotepadStore(
-            AppStorage(disk, "/app".toPath(), dispatcher), files, this, { "NOW" }, worker = dispatcher, bookFormats = listOf(FakeFormat), speech = speech,
+            AppStorage(disk, "/app".toPath(), dispatcher), files, this, { "NOW" }, worker = dispatcher, bookFormats = listOf(format), speech = speech,
         )
         advanceUntilIdle()
         return store
@@ -123,6 +131,16 @@ class ReadingTest {
         send(third, AppIntent.OpenFiles)
         assertEquals(40, third.reader?.offset)
         assertTrue(third.reader!!.bookmarks.isEmpty())
+    }
+
+    @Test
+    fun aBookComesBackEvenWhenItsFileCanNotBeReadAgain() = runTest {
+        val files = OneFile("story.epub", story)
+        val first = store(files)
+        send(first, AppIntent.OpenFiles, ReaderIntent.TurnChapter(1))
+        first.persist()
+        files.isReadable = false
+        assertEquals(1, store(files).reader?.chapterIndex)
     }
 
     @Test

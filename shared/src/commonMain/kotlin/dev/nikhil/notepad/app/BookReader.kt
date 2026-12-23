@@ -79,6 +79,9 @@ internal class BookReader(
 
     fun formatOf(fileName: String, bytes: ByteArray): BookFormat? = formats.firstOrNull { it.accepts(fileName, bytes) }
 
+    /** The app's own copy of the book that was open last. */
+    suspend fun copyOf(fileName: String): ByteArray? = formats.firstOrNull { it.accepts(fileName, ByteArray(0)) }?.lastOpened()
+
     /** @throws FileAccessException when the file is damaged. */
     suspend fun open(format: BookFormat, file: FileRef, bytes: ByteArray) = opening.withLock {
         // The new book takes the place of the old one's working copy.
