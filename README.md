@@ -6,6 +6,7 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 ![Desktop](docs/screenshots/desktop.png)
 
 <img src="docs/screenshots/phone.png" alt="Phone" width="300">
+<img src="docs/screenshots/reader.png" alt="A book being read aloud" width="300">
 
 ## Features
 

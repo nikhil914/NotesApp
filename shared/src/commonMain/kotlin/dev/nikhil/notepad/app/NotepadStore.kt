@@ -266,7 +266,12 @@ class NotepadStore(
     /** A book that is gone is not worth a message. It is still in the list of recent files. */
     private suspend fun restoreBook(file: FileRef) {
         try {
-            val bytes = files.read(file).bytes
+            val bytes = try {
+                files.read(file).bytes
+            } catch (error: FileAccessException) {
+                // Android lets the app read a file that came from another app only once.
+                reader.copyOf(file.name) ?: throw error
+            }
             val format = reader.formatOf(file.name, bytes)
             val tab = current.tabs.firstOrNull { it.file?.isSameFileAs(file) == true }
             if (format != null) reader.open(format, file, bytes) else if (tab != null) reader.open(tab, tab.document.text.toString())
