@@ -20,16 +20,20 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.awt.Desktop
 import java.awt.Dimension
+import java.awt.Frame
 import java.awt.desktop.OpenFilesHandler
 import java.io.File
 import javax.imageio.ImageIO
 
 fun main(arguments: Array<String>) {
     FileKit.init(appId = "dev.nikhil.notepad")
+    val paths = arguments.map { File(it).absoluteFile }
+    val instance = SingleInstance(File(desktopPlatform(exit = {}).dataDirectory.toString()))
+    if (!instance.claimOrHandOver(paths)) return
     val scope = MainScope()
     application {
         val app = remember {
-            DesktopApp(scope, ::exitApplication).also { it.open(arguments.map(::File)) }
+            DesktopApp(scope, ::exitApplication).also { it.open(paths) }
         }
         LaunchedEffect(Unit) { app.listenForFiles() }
 
@@ -40,6 +44,13 @@ fun main(arguments: Array<String>) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(360, 320)
                 window.iconImage = ImageIO.read(DesktopApp::class.java.getResource("/icon.png"))
+            }
+            LaunchedEffect(Unit) {
+                for (handedOver in instance.requests) {
+                    app.open(handedOver)
+                    window.extendedState = window.extendedState and Frame.ICONIFIED.inv()
+                    window.toFront()
+                }
             }
             NotepadApp(app.store, app.platform)
         }

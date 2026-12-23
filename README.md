@@ -11,6 +11,7 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 ## Features
 
 - Tabs, open, save, save as, recent files, and "Open with" from other apps
+- Opens `.txt` files from file managers, and can be set as the default app for them
 - Unsaved text and open tabs come back after a restart or a crash
 - UTF-8, UTF-16, Windows-1252, Windows-1251, ISO-8859-1 and ISO-8859-15, with or without BOM
 - Windows, Unix and classic Mac line endings, kept as they were in the file

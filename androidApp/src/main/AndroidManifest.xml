@@ -45,6 +45,20 @@
                 <data android:mimeType="application/x-sh" />
                 <data android:mimeType="application/epub+zip" />
             </intent-filter>
+
+            <!-- Some apps hand over text files without saying what they are. A pattern stops at the first dot, so names with more dots need their own. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.txt" />
+                <data android:pathPattern=".*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\.txt" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.txt" />
+            </intent-filter>
         </activity>
 
         <service

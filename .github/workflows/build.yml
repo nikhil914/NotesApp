@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Tests, Android and desktop
-        run: ./gradlew jvmTest :androidApp:assembleDebug :desktopApp:jar --build-cache --continue
+        run: ./gradlew jvmTest :desktopApp:test :androidApp:assembleDebug :desktopApp:jar --build-cache --continue
 
       - name: Release build
         if: github.event_name == 'workflow_dispatch'
