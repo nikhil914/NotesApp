@@ -189,7 +189,7 @@ class TextDocument(initial: Rope = Rope.EMPTY) {
         val last = undoStack.lastOrNull()
         val joins = last != null && groupOpen && step.kind.groups && last.kind == step.kind &&
             last.after === step.before && last.caretsAfter == step.caretsBefore && last.after !== savedText
-        if (joins && last != null) {
+        if (joins) {
             undoStack.removeLast()
             undoStack.addLast(last.joinedWith(step))
         } else {

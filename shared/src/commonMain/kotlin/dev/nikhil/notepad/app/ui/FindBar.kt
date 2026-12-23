@@ -33,7 +33,9 @@ import dev.nikhil.notepad.text.SearchQuery
 
 @Composable
 internal fun FindBar(find: FindState, isTouch: Boolean, send: (AppIntent) -> Unit) {
-    val query = find.query
+    val pattern = rememberFieldDraft(find.query.pattern)
+    val replacement = rememberFieldDraft(find.replacement)
+    val query = find.query.copy(pattern = pattern.text)
     val buttonSize = if (isTouch) 44.dp else 34.dp
     fun setQuery(next: SearchQuery) = send(AppIntent.SetQuery(next))
 
@@ -51,8 +53,11 @@ internal fun FindBar(find: FindState, isTouch: Boolean, send: (AppIntent) -> Uni
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SlimTextField(
-                    query.pattern,
-                    { setQuery(query.copy(pattern = it)) },
+                    pattern.text,
+                    {
+                        pattern.edit(it)
+                        setQuery(query.copy(pattern = it))
+                    },
                     "Find",
                     Modifier.weight(1f, fill = isNarrow).widthIn(max = 420.dp).onPreviewKeyEvent { event ->
                         val isEnter = event.key == Key.Enter || event.key == Key.NumPadEnter
@@ -85,8 +90,11 @@ internal fun FindBar(find: FindState, isTouch: Boolean, send: (AppIntent) -> Uni
             if (find.showReplace) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SlimTextField(
-                        find.replacement,
-                        { send(AppIntent.SetReplacement(it)) },
+                        replacement.text,
+                        {
+                            replacement.edit(it)
+                            send(AppIntent.SetReplacement(it))
+                        },
                         "Replace with",
                         Modifier.weight(1f, fill = isNarrow).widthIn(max = 420.dp),
                     )

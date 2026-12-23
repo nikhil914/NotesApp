@@ -62,7 +62,7 @@ class FileKitDocumentFiles(private val dispatcher: CoroutineDispatcher) : Docume
         val stem = if (dot > 0) suggestedName.substring(0, dot) else suggestedName
         val extension = if (dot > 0) suggestedName.substring(dot + 1) else null
         // No bookmark yet: iOS can only make one for a file that exists.
-        FileKit.openFileSaver(suggestedName = stem, extension = extension)?.let { sessionReference(it) }
+        FileKit.openFileSaver(suggestedName = stem, defaultExtension = extension)?.let { sessionReference(it) }
     }
 
     /** For files handed over by the system, such as "Open with". */

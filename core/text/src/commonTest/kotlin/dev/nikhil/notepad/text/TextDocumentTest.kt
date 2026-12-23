@@ -58,7 +58,8 @@ class TextDocumentTest {
         changes = 0
         while (document.undo()) changes++
         if (changes < 2_000) assertEquals(original, document.text.toString())
-        while (document.redo()) Unit
+        while (document.redo()) changes--
+        assertEquals(0, changes)
         assertEquals(final, document.text.toString())
     }
 
