@@ -101,7 +101,13 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
         val source = state.speech.source as? SpeechSource.BookChapter
         val isRead = source?.bookId == reader.id && source.chapter == reader.chapterIndex
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(reader.id, reader.chapterIndex) { ChapterPage(reader, state.settings.page, narration, isRead, state.dialog == null, send) }
+            key(reader.id, reader.chapterIndex) {
+                if (reader.asPages && reader.chapter.pages.isNotEmpty()) {
+                    OriginalPages(reader, narration, isRead, state.dialog == null, send)
+                } else {
+                    ChapterPage(reader, state.settings.page, narration, isRead, state.dialog == null, send)
+                }
+            }
         }
         if (state.speech.source != null) SpeechBar(state.speech, narration, isTouch, send)
         ProgressRow(reader, isTouch, send)
@@ -135,7 +141,11 @@ private fun ReaderBar(state: AppState, reader: ReaderState, isTouch: Boolean, se
             { send(ReaderIntent.ToggleBookmark) },
             size = size,
         )
-        ToolButton(Icons.Letters, "Page look", { send(AppIntent.ShowDialog(AppDialog.PageLook)) }, size = size)
+        if (reader.chapter.pages.isNotEmpty()) {
+            val label = if (reader.asPages) "Show as text" else "Show original pages"
+            ToolButton(if (reader.asPages) Icons.Paragraphs else Icons.Page, label, { send(ReaderIntent.ShowPages(!reader.asPages)) }, size = size)
+        }
+        if (!reader.asPages) ToolButton(Icons.Letters, "Page look", { send(AppIntent.ShowDialog(AppDialog.PageLook)) }, size = size)
         ToolButton(Icons.Contents, "Contents and bookmarks", { send(AppIntent.ShowDialog(AppDialog.BookContents)) }, size = size)
     }
 }
@@ -151,7 +161,11 @@ private fun ProgressRow(reader: ReaderState, isTouch: Boolean, send: (AppIntent)
         }
         val percent = "${(reader.progress * 100).roundToInt()}%"
         Text(
-            if (chapters > 1) "$percent of the book, chapter ${reader.chapterIndex + 1} of $chapters" else percent,
+            when {
+                reader.page != null -> "$percent of the book, page ${reader.page}"
+                chapters > 1 -> "$percent of the book, chapter ${reader.chapterIndex + 1} of $chapters"
+                else -> percent
+            },
             Modifier.weight(1f).padding(vertical = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -204,7 +218,7 @@ private class PageLayout(val chapter: Chapter, val list: LazyListState) {
     }
 
     private suspend fun lineTop(block: Int, offset: Int): Float? {
-        if (chapter.blocks.getOrNull(block)?.text.isNullOrEmpty()) return null
+        if (chapter.blocks.getOrNull(block)?.text.isNullOrEmpty() || chapter.blocks[block] is Block.Image) return null
         val text = withTimeoutOrNull(LAYOUT_TIMEOUT_MILLIS) { snapshotFlow { texts[block] }.filterNotNull().first() } ?: return null
         return text.getLineTop(line(text, block, offset))
     }
@@ -353,15 +367,21 @@ private fun styled(paragraph: Block.Paragraph): AnnotatedString = buildAnnotated
     }
 }
 
+/** Null until the picture is loaded, and when it can not be shown. */
 @Composable
-private fun Picture(book: Book, image: Block.Image, modifier: Modifier) {
-    val picture by produceState<ImageBitmap?>(null, book, image.path) {
+internal fun rememberPicture(book: Book, path: String): ImageBitmap? {
+    val picture by produceState<ImageBitmap?>(null, book, path) {
         value = withContext(Dispatchers.Default) {
             // Books contain pictures in formats that not every system can show, such as SVG.
-            runCatching { book.image(image.path)?.decodeToImageBitmap() }.getOrNull()
+            runCatching { book.image(path)?.decodeToImageBitmap() }.getOrNull()
         }
     }
-    val shown = picture
+    return picture
+}
+
+@Composable
+private fun Picture(book: Book, image: Block.Image, modifier: Modifier) {
+    val shown = rememberPicture(book, image.path)
     if (shown != null) {
         Image(shown, image.description, modifier.fillMaxWidth().heightIn(max = 560.dp), contentScale = ContentScale.Inside)
     } else if (!image.description.isNullOrBlank()) {
@@ -370,7 +390,7 @@ private fun Picture(book: Book, image: Block.Image, modifier: Modifier) {
 }
 
 @Composable
-private fun ChapterEnd(reader: ReaderState, send: (AppIntent) -> Unit) {
+internal fun ChapterEnd(reader: ReaderState, send: (AppIntent) -> Unit) {
     Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), Alignment.Center) {
         if (reader.hasNext) {
             TextButton({ send(ReaderIntent.TurnChapter(1)) }) {
@@ -384,5 +404,5 @@ private fun ChapterEnd(reader: ReaderState, send: (AppIntent) -> Unit) {
 
 private val HEADING_SCALES = listOf(1.6f, 1.35f, 1.2f, 1.1f)
 private val MAX_TEXT_WIDTH = 680.dp
-private const val LINE_SCROLL = 80f
-private const val SCROLL_REST_MILLIS = 250L
+internal const val LINE_SCROLL = 80f
+internal const val SCROLL_REST_MILLIS = 250L

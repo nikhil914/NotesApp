@@ -198,6 +198,9 @@ internal class ReadAloud(
 
     private fun readBook() {
         val book = state.value.reader ?: return
+        if (book.chapter.pages.isNotEmpty() && book.chapter.plainText.none { it.isLetterOrDigit() }) {
+            return notify("These pages are pictures without text, so they can not be read aloud.")
+        }
         begin(chapterOf(book), passage(book), ::nextChapter, ::keepPlace)
     }
 

@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class EpubFormatTest {
 
     private val folder = Files.createTempDirectory("epub").toFile()
-    private val format = EpubFormat(FileSystem.SYSTEM, folder.toOkioPath(), Dispatchers.IO)
+    private val format = EpubFormat(FileSystem.SYSTEM, WorkFolder(FileSystem.SYSTEM, folder.toOkioPath()), Dispatchers.IO)
 
     @AfterTest
     fun cleanUp() {

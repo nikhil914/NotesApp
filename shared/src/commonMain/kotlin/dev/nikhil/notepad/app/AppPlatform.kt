@@ -1,7 +1,12 @@
 package dev.nikhil.notepad.app
 
 import dev.nikhil.notepad.data.AppStorage
+import dev.nikhil.notepad.reader.BookFormat
 import dev.nikhil.notepad.reader.EpubFormat
+import dev.nikhil.notepad.reader.MobiFormat
+import dev.nikhil.notepad.reader.PdfEngine
+import dev.nikhil.notepad.reader.PdfFormat
+import dev.nikhil.notepad.reader.WorkFolder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import okio.FileSystem
@@ -21,15 +26,26 @@ class AppPlatform(
     val share: (suspend (name: String, bytes: ByteArray) -> Unit)? = null,
     val exit: (() -> Unit)? = null,
     val speech: SpeechSupport = SpeechSupport(),
+    val pdf: PdfEngine? = null,
 ) {
-    /** Puts the app together. New book formats go into the list here. */
+    /** New book formats go into the list here. */
+    private fun bookFormats(): List<BookFormat> {
+        val work = WorkFolder(fileSystem, dataDirectory / "open-book")
+        return listOfNotNull(
+            EpubFormat(fileSystem, work, ioDispatcher),
+            MobiFormat(work, ioDispatcher),
+            pdf?.let { PdfFormat(it, work, ioDispatcher) },
+        )
+    }
+
+    /** Puts the app together. */
     fun createStore(files: DocumentFiles, scope: CoroutineScope) = NotepadStore(
         storage = AppStorage(fileSystem, dataDirectory, ioDispatcher),
         files = files,
         scope = scope,
         dateTimeText = dateTimeText,
         share = share,
-        bookFormats = listOf(EpubFormat(fileSystem, dataDirectory / "open-book", ioDispatcher)),
+        bookFormats = bookFormats(),
         speech = speech,
     )
 }

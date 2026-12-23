@@ -18,12 +18,10 @@ import okio.openZip
  *
  * Many real books break the standard, so everything except the reading order is optional here: a
  * missing contents table, title or picture never stops a book from opening.
- *
- * @param workFolder holds a copy of the open book, because a picked file may only be readable once.
  */
 class EpubFormat(
     private val fileSystem: FileSystem,
-    private val workFolder: Path,
+    private val work: WorkFolder,
     private val dispatcher: CoroutineDispatcher,
 ) : BookFormat {
 
@@ -34,21 +32,11 @@ class EpubFormat(
         return fileName.endsWith(".epub", ignoreCase = true) || bytes.decodeToString(30, 58) == "mimetypeapplication/epub+zip"
     }
 
-    private val copy = workFolder / "open.epub"
-
-    override suspend fun lastOpened(): ByteArray? = withContext(dispatcher) {
-        try {
-            fileSystem.read(copy) { readByteArray() }
-        } catch (_: IOException) {
-            null
-        }
-    }
+    override suspend fun lastOpened(): ByteArray? = withContext(dispatcher) { work.load(EXTENSION) }
 
     override suspend fun open(fileName: String, bytes: ByteArray): Book = withContext(dispatcher) {
         try {
-            fileSystem.createDirectories(workFolder)
-            fileSystem.write(copy) { write(bytes) }
-            EpubBook(EpubArchive(fileSystem.openZip(copy)), fileName.substringBeforeLast('.'), dispatcher)
+            EpubBook(EpubArchive(fileSystem.openZip(work.save(EXTENSION, bytes))), fileName.substringBeforeLast('.'), dispatcher)
         } catch (error: CancellationException) {
             throw error
         } catch (error: BookFormatException) {
@@ -56,6 +44,10 @@ class EpubFormat(
         } catch (error: Exception) {
             throw BookFormatException("$fileName is damaged or not an EPUB book.", error)
         }
+    }
+
+    private companion object {
+        const val EXTENSION = "epub"
     }
 }
 
@@ -94,26 +86,15 @@ internal class EpubArchive(private val zip: FileSystem) {
         }
     }
 
-    /** `<title/>` and `<a id="x"/>` are fine in XHTML, but an HTML parser reads them as never closed. */
-    private fun selfClosed(html: String) = SELF_CLOSED.replace(html) { "<${it.groupValues[1]}${it.groupValues[2]}></${it.groupValues[1]}>" }
-
-    private companion object {
-        val SELF_CLOSED = Regex("""<(a|title|script|style|span|div|p|i|b|em|strong|td|th|li)(\s[^<>]*?)?/>""", RegexOption.IGNORE_CASE)
-    }
 }
 
 internal class EpubBook(private val archive: EpubArchive, fallbackTitle: String, private val dispatcher: CoroutineDispatcher) : Book {
 
-    /** One chapter: whole pages, or part of one when the contents table points into a page. */
-    private class Section(val title: String, val depth: Int, val pages: List<String>, val fromAnchor: String?, val toAnchor: String?)
-
-    private class TocEntry(val title: String, val depth: Int, val page: String, val anchor: String?)
-
     override val title: String
     override val authors: List<String>
     override val language: String?
-    private val sections: List<Section>
-    override val chapters: List<ChapterInfo>
+    private val content: PagedHtml
+    override val chapters: List<ChapterInfo> get() = content.chapters
 
     init {
         checkProtection()
@@ -131,33 +112,12 @@ internal class EpubBook(private val archive: EpubArchive, fallbackTitle: String,
             .map { resolvePath(packagePath, it.attr("href")) }
             .filter { archive.size(it) > 0 }
         if (spine.isEmpty()) throw BookFormatException("$title has no readable pages.")
-        sections = sections(spine, contents(opf, items, packagePath).filter { it.page.lowercase() in spine.map(String::lowercase) })
-        chapters = sections.map { section -> ChapterInfo(section.title, section.depth, sizeOf(section)) }
+        content = PagedHtml(spine, contents(opf, items, packagePath), archive::size, archive::html, ::resolvePath)
     }
 
-    override suspend fun chapter(index: Int): Chapter = withContext(dispatcher) {
-        val section = sections[index]
-        val blocks = section.pages.flatMapIndexed { position, page ->
-            blocks(page, section.fromAnchor.takeIf { position == 0 }, section.toAnchor.takeIf { position == section.pages.lastIndex })
-        }
-        Chapter(blocks)
-    }
+    override suspend fun chapter(index: Int): Chapter = withContext(dispatcher) { content.chapter(index) }
 
     override suspend fun image(path: String): ByteArray? = withContext(dispatcher) { archive.bytes(path) }
-
-    private fun blocks(page: String, from: String?, to: String?): List<Block> {
-        val body = archive.html(page)?.body() ?: return emptyList()
-        val anchors = HashMap<String, Int>()
-        val all = HtmlBlocks({ resolvePath(page, it) }) { id, block -> if (id !in anchors) anchors[id] = block }.convert(body)
-        val start = from?.let { anchors[it] } ?: 0
-        val end = to?.let { anchors[it] } ?: all.size
-        return if (start < end) all.subList(start, end) else all.subList(start.coerceAtMost(all.size), all.size)
-    }
-
-    private fun sizeOf(section: Section): Long {
-        val shared = sections.count { it.pages.first() == section.pages.first() }
-        return (section.pages.sumOf { archive.size(it) } / shared).coerceAtLeast(1)
-    }
 
     /** Scrambled fonts are common and harmless, because the reader uses its own fonts. */
     private fun checkProtection() {
@@ -206,35 +166,6 @@ internal class EpubBook(private val archive: EpubArchive, fallbackTitle: String,
         val target = if (link.startsWith('#')) path else resolvePath(path, link)
         out += TocEntry(title.trim().ifEmpty { "Untitled" }, depth, target, link.substringAfter('#', "").ifEmpty { null })
     }
-
-    /** Every page belongs to exactly one section, so nothing is lost when the contents table skips pages. */
-    private fun sections(spine: List<String>, contents: List<TocEntry>): List<Section> {
-        val order = spine.withIndex().associate { it.value.lowercase() to it.index }
-        val entries = contents.distinctBy { it.page.lowercase() to it.anchor }.sortedBy { order.getValue(it.page.lowercase()) }
-        if (entries.isEmpty()) {
-            return spine.mapIndexed { index, page -> Section(heading(page) ?: "Part ${index + 1}", 0, listOf(page), null, null) }
-        }
-        val sections = ArrayList<Section>()
-        val first = order.getValue(entries.first().page.lowercase())
-        if (first > 0) sections += Section("Opening pages", 0, spine.subList(0, first), null, null)
-        entries.forEachIndexed { index, entry ->
-            val start = order.getValue(entry.page.lowercase())
-            val next = entries.getOrNull(index + 1)
-            val nextStart = next?.let { order.getValue(it.page.lowercase()) } ?: spine.size
-            val startsPage = index == 0 || order.getValue(entries[index - 1].page.lowercase()) != start
-            // Text above the first anchor of a page belongs to that page's first section.
-            val from = entry.anchor.takeUnless { startsPage }
-            sections += if (nextStart == start) {
-                Section(entry.title, entry.depth, listOf(spine[start]), from, next?.anchor)
-            } else {
-                Section(entry.title, entry.depth, spine.subList(start, nextStart), from, null)
-            }
-        }
-        return sections
-    }
-
-    private fun heading(page: String): String? =
-        archive.html(page)?.body()?.selectFirst("h1, h2, h3")?.text()?.trim()?.take(80)?.ifEmpty { null }
 
     private companion object {
         val FONT_SCRAMBLING = setOf("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")

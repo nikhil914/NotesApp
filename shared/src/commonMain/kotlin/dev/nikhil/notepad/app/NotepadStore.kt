@@ -224,6 +224,7 @@ class NotepadStore(
                 aloud.chapterTurned()
             }
             is ReaderIntent.Moved -> reader.moved(intent.offset, intent.isAtEnd)
+            is ReaderIntent.ShowPages -> reader.showPages(intent.asPages)
             ReaderIntent.ToggleBookmark -> reader.toggleBookmark()
             is ReaderIntent.DeleteBookmark -> reader.delete(intent.bookmark)
             ReaderIntent.CloseBook -> closeBook()
