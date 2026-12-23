@@ -48,7 +48,7 @@ adb shell cmd media_session dispatch pause; sleep 2; shot b4; adb shell cmd medi
 tapt "Voices" 3; shot c1; adb shell input swipe 540 1700 540 700 300; sleep 1; shot c2; tapt "Close" 1
 tapt "Stop reading" 2; tapt "Add bookmark" 1; tapt "Page look" 2; tapt "Sepia" 2; shot c3; tapt "Close" 1; shot c4
 sleep 2; adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 5; shot c5; texts restart
-tapt "Read aloud" 6; shot c6
+tapt "Read aloud" 6; shot c6; tapt "Voices" 2; tapt "English (United States) 2" 4; tapt "Close" 1; shot c7; texts device-voice; tapt "Contents" 2; tapt "Bookmarks" 1; shot c8; tapt "Close" 1
 adb shell input keyevent 4; sleep 2; shot d1; adb shell input tap 540 900; sleep 2
 adb shell input text 'The%squick%sfox%sran.%sIt%swas%slate.%sNobody%ssaw%sit%sgo.'; sleep 1; adb shell input keyevent 122; adb shell input keyevent 4; sleep 1
 tapt "View" 1; shot d2; tapt "Read aloud" 5; shot d3; texts editor
