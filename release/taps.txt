@@ -1,0 +1,26 @@
+Player.kt id 1000000019
+Trip.txt id 1000000018
+Player.kt -> 117 176
+Find -> 1006 297
+Edit -> 204 297
+Lines -> 351 1521
+View -> 340 297
+About -> 
+Open source -> 
+Close -> 
+Trip.txt -> 
+moby.azw3 id 1000000016
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Contents -> 1006 171
+Close -> 839 1699
+Page look -> 890 171
+Close -> 839 1427
+Read aloud -> 658 171
+Download -> 398 695
+Pause -> 933 736
+Play -> 933 736
