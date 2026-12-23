@@ -32,15 +32,18 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
         Key.F5 -> AppIntent.InsertDateTime
         Key.F8 -> AppIntent.PlayLastMacro()
         Key.F11 -> AppIntent.ToggleDistractionFree
-        Key.Escape -> when {
-            state.dialog is AppDialog.Comparison -> AppIntent.CloseDialog
-            (state.currentTab?.document?.carets?.size ?: 1) > 1 -> AppIntent.Edit(EditorAction.SingleCaret)
-            state.find.isOpen -> AppIntent.CloseFind
-            state.distractionFree -> AppIntent.ToggleDistractionFree
-            else -> null
-        }
+        Key.Escape ->
+            if ((state.currentTab?.document?.carets?.size ?: 1) > 1) AppIntent.Edit(EditorAction.SingleCaret) else backIntent(state)
         else -> null
     }
+}
+
+/** What the system's back gesture closes, or null when it should leave the app. */
+fun backIntent(state: AppState): AppIntent? = when {
+    state.dialog is AppDialog.Comparison -> AppIntent.CloseDialog
+    state.find.isOpen -> AppIntent.CloseFind
+    state.distractionFree -> AppIntent.ToggleDistractionFree
+    else -> null
 }
 
 private fun commandShortcut(key: Key, shift: Boolean, state: AppState): AppIntent? = when (key) {
