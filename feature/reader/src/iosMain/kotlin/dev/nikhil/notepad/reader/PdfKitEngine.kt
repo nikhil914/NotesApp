@@ -64,7 +64,7 @@ private class PdfKitFile(private val document: PDFDocument) : PdfFile {
             if (page.rotation % 180 != 0L) size.width / size.height else size.height / size.width
         }
         val picture = page.thumbnailOfSize(CGSizeMake(width.toDouble(), width * shape), kPDFDisplayBoxCropBox)
-        return UIImageJPEGRepresentation(picture, JPEG_QUALITY)?.bytes()
+        return UIImageJPEGRepresentation(picture, JPEG_QUALITY)?.toByteArray()
     }
 
     override fun close() = Unit
@@ -78,9 +78,9 @@ private class PdfKitFile(private val document: PDFDocument) : PdfFile {
         }
     }
 
-    private fun NSData.bytes(): ByteArray {
+    private fun NSData.toByteArray(): ByteArray {
         val copy = ByteArray(length.toInt())
-        if (copy.isNotEmpty()) copy.usePinned { memcpy(it.addressOf(0), bytes, length) }
+        if (copy.isNotEmpty()) copy.usePinned { memcpy(it.addressOf(0), this.bytes, length) }
         return copy
     }
 

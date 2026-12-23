@@ -33,7 +33,7 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
     override val pageCount: Int = document.getPageCount()
     override val outline: List<PdfOutlineEntry> = buildList { read(document.getTableOfContents(), 0, this) }
 
-    override fun page(index: Int): PdfPage = document.openPage(index).use { page ->
+    override fun page(index: Int): PdfPage = pageAt(index).use { page ->
         val box = page.getPageBoundingBox()
         val turns = page.getPageRotation()
         val lines = ArrayList<PdfLine>()
@@ -48,7 +48,7 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
         PdfPage(page.getPageWidthPoint().toFloat(), page.getPageHeightPoint().toFloat(), lines)
     }
 
-    override fun render(index: Int, width: Int): ByteArray? = document.openPage(index).use { page ->
+    override fun render(index: Int, width: Int): ByteArray? = pageAt(index).use { page ->
         val shape = page.getPageHeightPoint().toFloat() / page.getPageWidthPoint().coerceAtLeast(1)
         val height = (width * shape).toInt().coerceIn(1, width * MAX_SHAPE)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -62,6 +62,8 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
     }
 
     override fun close() = document.close()
+
+    private fun pageAt(index: Int) = document.openPage(index) ?: throw BookFormatException("Page ${index + 1} is damaged.")
 
     /** Letters are placed from the bottom left corner of the page before it is turned. */
     private fun turned(letter: RectF, box: RectF, turns: Int): RectF {

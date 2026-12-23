@@ -19,7 +19,16 @@ internal class PdfText(pages: Map<Int, PdfPage>) {
     private val pages = pages.mapValues { (_, page) -> PdfPage(page.width, page.height, readable(page.lines)) }
 
     private val words: Set<String> by lazy {
-        this.pages.values.flatMapTo(HashSet()) { page -> page.lines.flatMap { line -> WORD.findAll(line.text).map { it.value.lowercase() } } }
+        val found = HashSet<String>()
+        for (page in this.pages.values) {
+            var isCut = false
+            for (line in page.lines) {
+                // The rest of a word that was cut is not a word.
+                WORD.findAll(line.text).filterNot { isCut && it.range.first == 0 }.forEach { found += it.value.lowercase() }
+                isCut = line.text.last() in HYPHENS
+            }
+        }
+        found
     }
 
     private val repeated: Set<Pair<String, Int>> = this.pages.values
@@ -143,9 +152,9 @@ internal class PdfText(pages: Map<Int, PdfPage>) {
 
     private fun joined(group: List<Line>): String = buildString {
         for (line in group) {
-            val isCut = length > 1 && last() in HYPHENS && this[length - 2].isLetter() && line.text.first().isLowerCase()
+            val isCut = length > 1 && last() in HYPHENS && this[length - 2].isLetter() && line.text.first().isLetter()
             when {
-                isCut -> if (!isCompound(this, line.text)) setLength(length - 1)
+                isCut -> if (line.text.first().isLowerCase() && !isCompound(this, line.text)) setLength(length - 1)
                 isNotEmpty() && !(last().isIdeograph() && line.text.first().isIdeograph()) -> append(' ')
             }
             append(line.text)
@@ -201,6 +210,7 @@ private val SPACES = Regex(" {2,}")
 internal class PdfLineBuilder(private val add: (PdfLine) -> Unit) {
     private val text = StringBuilder()
     private val sizes = ArrayList<Float>()
+    private val baselines = ArrayList<Float>()
     private var left = 0f
     private var top = 0f
     private var right = 0f
@@ -217,7 +227,9 @@ internal class PdfLineBuilder(private val add: (PdfLine) -> Unit) {
         if (sizes.isNotEmpty()) {
             val typical = sizes.last().coerceAtLeast(size)
             val isElsewhere = bottom < this.top - typical * 0.3f || top > this.bottom + typical * 0.3f
-            if (isElsewhere || left - this.right > typical * COLUMN_GAP || left < this.left - typical) finish()
+            // After a hyphen the next line can follow without a line break.
+            val isNextLine = left < this.right - typical && bottom > this.bottom + typical * 0.4f
+            if (isElsewhere || isNextLine || left - this.right > typical * COLUMN_GAP || left < this.left - typical) finish()
         }
         if (sizes.isEmpty()) {
             this.left = left
@@ -232,21 +244,25 @@ internal class PdfLineBuilder(private val add: (PdfLine) -> Unit) {
         }
         text.append(char)
         sizes += size
+        if (char.isLetterOrDigit() && char !in BELOW_BASELINE) baselines += bottom
     }
 
     fun finish() {
         if (sizes.isNotEmpty()) {
             val size = sizes.sorted()[sizes.size / 2]
-            add(PdfLine(text.toString().trim(), left, top, right, bottom, size))
+            // Lines count from where the letters stand. Their ink would make a line with a "g" lower than others.
+            val baseline = if (baselines.isEmpty()) bottom else baselines.sorted()[baselines.size / 2]
+            add(PdfLine(text.toString().trim(), left, baseline - size * 0.75f, right, baseline + size * 0.2f, size))
         }
         text.clear()
         sizes.clear()
+        baselines.clear()
     }
 
     /** The boxes fit the ink of each letter, so the size of the font follows from what kind of letter it is. */
     private fun fontSize(char: Char, height: Float): Float = height / when {
         char in "acemnorsuvwxz" -> 0.47f
-        char in "gpqy" || char in "bdfhkltij" -> 0.68f
+        char in "gpqybdfhkltij" -> 0.68f
         char.isUpperCase() || char.isDigit() -> 0.69f
         char.isLetter() -> 0.7f
         else -> return if (sizes.isEmpty()) height.coerceAtLeast(1f) else sizes.last()
@@ -254,5 +270,6 @@ internal class PdfLineBuilder(private val add: (PdfLine) -> Unit) {
 
     private companion object {
         const val COLUMN_GAP = 3f
+        const val BELOW_BASELINE = "gjpqyQ"
     }
 }

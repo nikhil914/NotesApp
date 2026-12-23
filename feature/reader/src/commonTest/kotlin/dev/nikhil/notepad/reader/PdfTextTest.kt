@@ -95,11 +95,11 @@ class PdfTextTest {
             val height = if (char.isUpperCase()) 6.9f else 4.7f
             if (char == ' ') builder.letter(char, 0f, 0f, 0f, 0f) else builder.letter(char, x + index * 5, y - height, x + index * 5 + 4, y)
         }
-        write("Moon", 50f, 100f)
-        write("sea one", 50f, 112f)
-        write("Next", 220f, 112f)
+        write("Moon and\u0002", 50f, 100f)
+        write("sea one", 50f, 110f)
+        write("Next", 220f, 110f)
         builder.finish()
-        assertEquals(listOf("Moon", "sea one", "Next"), found.map { it.text })
+        assertEquals(listOf("Moon and\u0002", "sea one", "Next"), found.map { it.text })
         assertEquals(10f, found[1].fontSize, 0.5f)
     }
 }
