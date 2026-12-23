@@ -2,14 +2,13 @@ Player.kt id 1000000017
 Trip.txt id 1000000016
 View -> 340 297
 About -> 499 1773
+Privacy -> 320 937
+Close -> 839 1227
+View -> 340 297
+Split view -> 499 866
+View -> 340 297
+Split view -> 465 866
+Player.kt -> 117 176
+View -> 340 297
+About -> 499 1773
 Open source -> 395 1085
-Close -> 
-View -> 
-About -> 
-Privacy -> 
-Close -> 
-View -> 
-Split view -> 
-View -> 
-Split view -> 
-Player.kt -> 

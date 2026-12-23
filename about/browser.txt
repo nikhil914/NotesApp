@@ -1,0 +1,5 @@
+    topResumedActivity=ActivityRecord{8a2c065 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity t9}
+  ResumedActivity: ActivityRecord{8a2c065 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity t9}
+12-23 20:45:52.409   581  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://nikhil914.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.IntentDispatcher} with LAUNCH_MULTIPLE from uid 10209 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-23 20:45:52.720   581  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://nikhil914.github.io/... flg=0x10800000 cmp=com.android.chrome/com.google.android.apps.chrome.IntentDispatcher (has extras)} with LAUNCH_MULTIPLE from uid 10145 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-23 20:45:52.789   581  1671 I ActivityTaskManager: START u0 {cmp=com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity (has extras)} with LAUNCH_SINGLE_TOP from uid 10145 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
