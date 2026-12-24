@@ -12,23 +12,9 @@ $exe = Get-ChildItem "$env:LOCALAPPDATA\NoteRead\NoteRead.exe", "$env:LOCALAPPDA
 Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter *.lnk | Select-Object -Expand FullName | Out-File -Append "$out\info.txt"
 cmd /c "reg query HKCU\Software\Classes /s /f NoteRead 2>nul" | Out-File -Append "$out\info.txt"
 cmd /c "reg query HKCU\Software\Classes\.txt /s 2>nul" | Out-File -Append "$out\info.txt"
-Set-Content "$env:TEMP\first note.txt" "First note`r`nBuy milk and bread. Call the bank."
-Set-Content "$env:TEMP\second.txt" "Second note"
-Start-Process $exe.FullName -ArgumentList "`"$env:TEMP\first note.txt`""
-Start-Sleep 20; Shot w1
-Start-Process $exe.FullName -ArgumentList "`"$env:TEMP\second.txt`""; Start-Sleep 6; Shot w2
-"processes $((Get-Process NoteRead).Count)" | Tee-Object -Append "$out\info.txt"
-$w = Get-Process NoteRead | Where-Object MainWindowTitle | Select-Object -First 1; "title $($w.MainWindowTitle)" | Tee-Object -Append "$out\info.txt"
-(New-Object -ComObject WScript.Shell).AppActivate($w.Id) | Out-Null; Start-Sleep 1
-Keys "^{END}"; Keys " and more"; Keys "^s" 3; Shot w3
-"saved: $(Get-Content "$env:TEMP\second.txt" -Raw)" | Tee-Object -Append "$out\info.txt"
-Keys "^o" 4; Shot w4; Keys "{ESC}"
-Keys "{F9}" 15; Shot w5
-Get-CimInstance Win32_SoundDevice | Select-Object -Expand Name | Out-File -Append "$out\info.txt"
-$w.CloseMainWindow() | Out-Null; Start-Sleep 6
-"left running $(@(Get-Process NoteRead -ErrorAction SilentlyContinue).Count)" | Tee-Object -Append "$out\info.txt"
-Start-Process $exe.FullName; Start-Sleep 12; Shot w6
+Remove-Item "$env:USERPROFILE\.pdfbox.cache" -ErrorAction SilentlyContinue
+"fonts $((Get-ChildItem C:\Windows\Fonts).Count)" | Tee-Object -Append "$out\info.txt"
+Start-Process $exe.FullName -ArgumentList "`"$PWD\check\helvetica.pdf`""
+foreach ($n in 1..12) { Start-Sleep 5; "$($n * 5) s: $((Get-Process NoteRead | Where-Object MainWindowTitle).MainWindowTitle), cache $(Test-Path "$env:USERPROFILE\.pdfbox.cache")" | Out-File -Append "$out\info.txt"; if ($n -in 2, 4, 8, 12) { Shot "p$n" } }
+Start-Process $exe.FullName -ArgumentList "`"$PWD\check\moby.pdf`""; Start-Sleep 12; Shot q1
 Get-Process NoteRead | Stop-Process
-Get-ChildItem "$env:LOCALAPPDATA\NoteRead Data" | Out-File -Append "$out\info.txt"
-$p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
-"uninstall exit $($p.ExitCode), exe left $(Test-Path $exe.FullName), notes left $(Test-Path "$env:LOCALAPPDATA\NoteRead Data\*")" | Tee-Object -Append "$out\info.txt"

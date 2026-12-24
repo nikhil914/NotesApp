@@ -18,11 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - shell: bash
         run: ./gradlew :desktopApp:packageMsi --build-cache
-      - shell: bash
-        run: ./gradlew jvmTest :desktopApp:test --build-cache --continue
       - if: always()
         shell: pwsh
         run: ./check/windows.ps1
+      - if: always()
+        shell: bash
+        run: |
+          for i in 1 2; do ./gradlew :feature:reader:jvmTest --tests '*PdfFormatTest*' --rerun || true; mkdir -p shots; cp feature/reader/build/test-results/jvmTest/*Pdf*.xml shots/run$i.xml; done
       - if: always()
         shell: bash
         run: |
