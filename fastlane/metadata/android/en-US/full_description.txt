@@ -30,7 +30,12 @@ LISTEN
 • Speed, skip and a sleep timer. Reading goes on with the screen off
 • Or use your phone's own voices, or your ElevenLabs voices with your own key
 
+TRANSLATE
+• Translate a selection, a note or a whole book between 59 languages, with the original text beside it if you like
+• Works offline once a language is downloaded (about 30 MB each)
+• Translations are powered by Google Translate (https://cloud.google.com/translate)
+
 PRIVATE
-Your files stay on your device, and the app only opens what you choose. It goes online only to download the voices, or to use ElevenLabs if you add your key.
+Your files stay on your device, and the app only opens what you choose. It goes online only to download voices and languages, or to use ElevenLabs if you add your key. If you translate, Google receives usage figures, but not your text.
 
 Scanned PDFs can be viewed but not read aloud. Books with copy protection and PDFs with a password do not open.
