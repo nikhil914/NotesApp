@@ -18,17 +18,26 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
         commonMain.dependencies {
             api(libs.okio)
             api(libs.coroutines.core)
             implementation(libs.ksoup)
+            implementation(libs.serialization.json)
         }
-        androidMain.dependencies {
-            implementation(libs.pdfium.android)
+        // Android and desktop both have the Java library.
+        val javaMain by creating {
+            dependsOn(commonMain.get())
         }
-        jvmMain.dependencies {
-            implementation(libs.pdfbox)
+        androidMain {
+            dependsOn(javaMain)
+            dependencies { implementation(libs.pdfium.android) }
+        }
+        jvmMain {
+            dependsOn(javaMain)
+            dependencies { implementation(libs.pdfbox) }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

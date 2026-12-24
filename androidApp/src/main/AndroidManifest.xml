@@ -50,6 +50,13 @@
                 <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
             </intent-filter>
 
+            <!-- "Share" in a browser hands over the address of the page as text. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
             <!-- Some apps hand over text files and Kindle books without saying what they are. A pattern stops at the first dot, so names with more dots need their own. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

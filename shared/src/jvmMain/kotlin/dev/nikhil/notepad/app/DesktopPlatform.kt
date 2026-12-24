@@ -9,6 +9,7 @@ import dev.nikhil.notepad.narrator.SupertonicPack
 import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import dev.nikhil.notepad.narrator.UrlHttpCaller
 import dev.nikhil.notepad.reader.PdfBoxEngine
+import dev.nikhil.notepad.reader.UrlWebSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -32,6 +33,7 @@ fun desktopPlatform(exit: () -> Unit): AppPlatform {
         exit = exit,
         speech = desktopSpeech(folder),
         pdf = PdfBoxEngine(),
+        web = UrlWebSource(Dispatchers.IO),
     )
 }
 

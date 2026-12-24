@@ -24,6 +24,9 @@ interface Book {
     /** BCP 47 tag such as `en`, when the book names one. */
     val language: String?
 
+    /** The page that the book was made from. */
+    val webAddress: String? get() = null
+
     /** Never empty. */
     val chapters: List<ChapterInfo>
 
