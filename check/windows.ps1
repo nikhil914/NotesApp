@@ -29,6 +29,6 @@ $w.CloseMainWindow() | Out-Null; Start-Sleep 6
 "left running $(@(Get-Process NoteRead -ErrorAction SilentlyContinue).Count)" | Tee-Object -Append "$out\info.txt"
 Start-Process $exe.FullName; Start-Sleep 12; Shot w6
 Get-Process NoteRead | Stop-Process
-Get-ChildItem "$env:LOCALAPPDATA\NoteRead" | Out-File -Append "$out\info.txt"
+Get-ChildItem "$env:LOCALAPPDATA\NoteRead Data" | Out-File -Append "$out\info.txt"
 $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
-"uninstall exit $($p.ExitCode), exe left $(Test-Path $exe.FullName), notes left $(Test-Path "$env:LOCALAPPDATA\NoteRead\*")" | Tee-Object -Append "$out\info.txt"
+"uninstall exit $($p.ExitCode), exe left $(Test-Path $exe.FullName), notes left $(Test-Path "$env:LOCALAPPDATA\NoteRead Data\*")" | Tee-Object -Append "$out\info.txt"

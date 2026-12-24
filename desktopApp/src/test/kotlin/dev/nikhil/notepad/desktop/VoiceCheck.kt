@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class VoiceCheck {
     @Test
     fun theNaturalVoicesSpeak() = runBlocking {
-        val pack = SupertonicPack(File(System.getenv("LOCALAPPDATA"), "NoteRead/voices"), Dispatchers.IO)
+        val pack = SupertonicPack(File(System.getenv("LOCALAPPDATA"), "NoteRead Data/voices"), Dispatchers.IO)
         pack.install()
         assertTrue(pack.isReady, pack.state.value.toString())
         val clip = DesktopSupertonic(pack.files, 4).generate("Call me Ishmael. Some years ago, never mind how long.", 0, 1f, 8, "en")
