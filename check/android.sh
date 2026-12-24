@@ -33,17 +33,15 @@ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide
 adb install /tmp/r.apk; adb logcat -c
-for f in Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
+for f in moby.azw3 Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 4
 view() { ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep "$1" | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); echo "$1 id $ID" >> shots/taps.txt
 adb shell am start -W -a android.intent.action.VIEW -t $2 --grant-read-uri-permission -d content://media/external/file/$ID -n $A | tee -a shots/start.txt; sleep 6; }
-view Player.kt text/plain; view Trip.txt text/plain
-down() { adb shell input swipe 750 1500 750 500 300; sleep 1; }
-tapt "View" 2; down; tapt "About" 2; tapt "Privacy" 8; shot m4; adb shell dumpsys activity activities | grep -E 'ResumedActivity' > shots/browser.txt; adb logcat -d | grep 'START u0' | tail -3 >> shots/browser.txt
-adb shell am start -W -n $A; sleep 2; tapt "Close" 2
-tapt "View" 2; tapt "Split view" 3; shot s1; tapt "View" 2; tapt "Split view" 2
-adb shell cmd uimode night yes; sleep 3; tapt "Player.kt" 2; shot d1; adb shell cmd uimode night no; sleep 2
-tapt "View" 2; down; tapt "About" 2; tapt "Open source" 3; down; down
-adb shell uiautomator dump /sdcard/u.xml > shots/dump.txt 2>&1; adb pull /sdcard/u.xml shots/u.xml >> shots/dump.txt 2>&1
-adb shell input tap 875 1699; sleep 2; shot m5
-adb logcat -d -b crash > shots/crash.txt; adb logcat -d | grep -iE 'uiautomator|dev.nikhil|AndroidRuntime' | tail -60 > shots/log.txt
+view moby.azw3 application/octet-stream; for i in 1 2 3 4 5 6; do tapt "Next chapter" 1; done
+tapt "Read aloud" 4; tapt "Download" 6
+for i in $(seq 1 40); do sleep 4; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml > /dev/null; grep -q 'Download,\|Downloading\|Installing' u.xml || break; done
+sleep 6; tapt "Stop reading" 3; shot v0; texts stopped
+(adb shell screenrecord --time-limit 60 --bit-rate 3000000 /sdcard/v.mp4 &)
+sleep 3; tapt "Read aloud" 9; adb shell input keyevent 3; sleep 5; adb shell cmd statusbar expand-notifications; sleep 5; tapt "Pause" 3; tapt "Play" 5; adb shell cmd statusbar collapse; sleep 1; adb shell am start -n $A; sleep 6; tapt "Stop reading" 20
+adb pull -q /sdcard/v.mp4 shots/service.mp4
+adb logcat -d -b crash > shots/crash.txt

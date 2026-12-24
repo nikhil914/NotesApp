@@ -24,6 +24,6 @@ jobs:
         run: |
           mkdir -p shots
           git clone -q --depth 1 -b smoke-results "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out
-          rm -rf out/about; mv shots out/about; cd out; git add -A
+          rm -rf out/film; mv shots out/film; cd out; git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "Release check"
           git push -q origin smoke-results
