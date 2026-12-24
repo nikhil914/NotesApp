@@ -21,13 +21,14 @@ function Time($name) {
   while ($clock.Elapsed.TotalSeconds -lt 180) {
     Start-Sleep -Milliseconds 500
     $w = Get-Process NoteRead -ErrorAction SilentlyContinue | Where-Object MainWindowTitle
-    if ($w -and $w.MainWindowTitle -notlike 'Untitled*') { break }
+    if ($w -and $clock.Elapsed.TotalSeconds -gt 12) { break }
     if ($w -and $dumps -lt 4 -and $clock.Elapsed.TotalSeconds -gt 8 * ($dumps + 1)) { $dumps++; & "$env:JAVA_HOME\bin\jstack.exe" $w.Id *> "$out\stack-$name-$dumps.txt" }
   }
   "$name $([int]$clock.Elapsed.TotalSeconds) s: $($w.MainWindowTitle), cache $(Test-Path "$env:USERPROFILE\.pdfbox.cache")" | Out-File -Append "$out\info.txt"
-  Start-Sleep 2; Shot $name; Get-Process NoteRead | Stop-Process; Start-Sleep 3
+  Shot $name
 }
 $data = "$env:LOCALAPPDATA\NoteRead Data"
-Time first; Remove-Item -Recurse $data; Time second; Remove-Item -Recurse $data
-Remove-Item "$env:USERPROFILE\.pdfbox.cache" -ErrorAction SilentlyContinue
-Time again
+Time first
+Start-Process $exe.FullName -ArgumentList "`"$PWD\check\moby.pdf`""; Start-Sleep 12; Shot q1
+Keys '{ESC}'; Keys '^+o' 3; Shot web1; Keys 'https://www.gutenberg.org/files/1342/1342-h/1342-h.htm' 1; Keys '{ENTER}' 20; Shot web2
+Get-Process NoteRead | Stop-Process
