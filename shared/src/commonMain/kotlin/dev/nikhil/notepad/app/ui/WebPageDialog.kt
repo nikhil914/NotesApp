@@ -50,7 +50,7 @@ internal fun WebPageDialog(dialog: AppDialog.OpenWebPage, close: () -> Unit, sen
             )
             if (dialog.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
             Text(
-                dialog.error ?: if (dialog.isLoading) "Getting the page…" else "Opens as a book, without ads and menus. A link to a book file works too.",
+                dialog.error ?: if (dialog.isLoading) "Getting the page…" else "Opens the text and pictures of the page as a book. A link to a book file works too.",
                 Modifier.padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (dialog.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
