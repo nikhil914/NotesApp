@@ -1,0 +1,14 @@
+moby.azw3 id 1000000016
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Read aloud -> 658 171
+Download -> 398 695
+Stop reading -> 1001 1536
+Read aloud -> 658 171
+Pause -> 933 736
+Play -> 933 736
+Stop reading -> 1001 1536

@@ -1,0 +1,7 @@
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/octet-stream flg=0x1 cmp=dev.nikhil.notepad/.android.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.nikhil.notepad/.android.MainActivity
+TotalTime: 1779
+WaitTime: 1781
+Complete
