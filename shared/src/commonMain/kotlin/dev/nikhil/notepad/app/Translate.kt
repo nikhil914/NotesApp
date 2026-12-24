@@ -135,7 +135,7 @@ internal class Translate(
         val engine = this.engine ?: return
         when (intent) {
             TranslateIntent.Document -> openDocument(engine)
-            is TranslateIntent.Text -> openPassage(engine, Passage(intent.text, null))
+            is TranslateIntent.Text -> openPassage(engine, Passage(intent.text, null)) { state.value.reader?.let { languageOf(engine, it) } }
             TranslateIntent.Book -> openBook(engine)
             is TranslateIntent.SetFrom -> {
                 change { it.copy(from = intent.language) }
@@ -176,12 +176,15 @@ internal class Translate(
         val start = if (caret.isCollapsed) 0 else caret.start
         val end = if (caret.isCollapsed) content.length else caret.end
         if (end - start > LONGEST_PASSAGE) return notify("This text is too long to translate at once. Select a part of it.")
-        openPassage(engine, Passage(content.substring(start, end), PassageOrigin(tab, content, start, end)))
+        openPassage(engine, Passage(content.substring(start, end), PassageOrigin(tab, content, start, end))) {
+            engine.identify(content.substring(maxOf(0, start - SURROUNDINGS), minOf(content.length, end + SURROUNDINGS)))
+        }
     }
 
-    private fun openPassage(engine: TranslationEngine, passage: Passage) {
+    /** @param around finds the language of the text around the passage. A word or two often do not tell their own. */
+    private fun openPassage(engine: TranslationEngine, passage: Passage, around: suspend () -> String?) {
         if (passage.text.none { it.isLetter() }) return notify("There is no text to translate.")
-        open(engine, passage) { engine.identify(passage.text) }
+        open(engine, passage) { engine.identify(passage.text) ?: around() }
     }
 
     private fun openBook(engine: TranslationEngine) {
@@ -190,10 +193,12 @@ internal class Translate(
         if (text.none { it.isLetter() }) return notify("There is no text to translate here.")
         // The languages of a running translation stay as they are.
         open(engine, null) {
-            if (current.page != null) current.from
-            else book.book.language?.lowercase()?.substringBefore('-')?.takeIf { it in engine.languages } ?: engine.identify(text)
+            if (current.page != null) current.from else languageOf(engine, book)
         }
     }
+
+    private suspend fun languageOf(engine: TranslationEngine, book: ReaderState): String? =
+        book.book.language?.lowercase()?.substringBefore('-')?.takeIf { it in engine.languages } ?: engine.identify(book.chapter.plainText)
 
     private fun open(engine: TranslationEngine, passage: Passage?, identify: suspend () -> String?) {
         change { it.copy(passage = passage, phase = TranslationPhase.Checking) }
@@ -341,5 +346,6 @@ internal class Translate(
 
     private companion object {
         const val LONGEST_PASSAGE = 200_000
+        const val SURROUNDINGS = 400
     }
 }
