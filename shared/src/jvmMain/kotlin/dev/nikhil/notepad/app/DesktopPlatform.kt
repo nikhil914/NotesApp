@@ -58,5 +58,5 @@ private fun dataFolder(isMac: Boolean, isWindows: Boolean): File {
         isWindows -> System.getenv("LOCALAPPDATA") ?: "$home/AppData/Local"
         else -> System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotEmpty() } ?: "$home/.local/share"
     }
-    return File(base, "Notepad KMP")
+    return File(base, "NoteRead")
 }

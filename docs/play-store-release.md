@@ -1,8 +1,11 @@
 # Releasing NoteRead
 
-A release is one push to `main` with a new `versionName`. The **Android release** workflow then builds the
-signed app, creates the tag and the GitHub release (APK, bundle and R8 mapping), and uploads the bundle to
+A release is one push to `main` with a new `versionName`. The **Release** workflow then builds the Windows
+installer and the signed Android app, creates the tag and the GitHub release, and uploads the bundle to
 Google Play's internal testing track once that is set up.
+
+Without the signing key the release has only the Windows installer. To add Android later, set the secrets below and
+run the workflow on the tag: Actions > Release > Run workflow > choose the tag, for example `v1.0.0`.
 
 ## App facts
 
@@ -42,7 +45,8 @@ To sign locally, put the same values in `~/.gradle/gradle.properties` as `notepa
 
 ## Making a release
 
-1. Raise `versionCode` by one and set `versionName` in `androidApp/build.gradle.kts`.
+1. Raise `versionCode` by one and set `versionName` in `androidApp/build.gradle.kts`. Set the same version as
+   `packageVersion` in `desktopApp/build.gradle.kts`.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, 500 characters at most.
 3. Merge to `main`. Merges that keep the version skip the build.
 
