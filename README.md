@@ -1,4 +1,4 @@
-# Notepad
+# NoteRead
 
 A text editor for Android, iOS and desktop. It opens as simply as Windows Notepad and keeps the
 tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multiplatform.
@@ -96,6 +96,6 @@ its voices is chosen.
 ## Release
 
 [docs/play-store-release.md](docs/play-store-release.md) describes the signing key, the release workflow and the
-store listing. The privacy policy is at https://nikhil914.github.io/notepad/privacy/.
+store listing. The privacy policy is at https://nikhil914.github.io/noteread/privacy/.
 
 The app id is `dev.nikhil.notepad`. It can not change after the first release.

@@ -43,7 +43,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             fileAssociation(mimeType = "text/plain", extension = "txt", description = "Text document")
-            packageName = "Notepad KMP"
+            packageName = "NoteRead"
             packageVersion = "1.0.0"
             description = "A simple text editor with power tools"
             // Used by the native file dialogs, and by downloads over HTTPS.
@@ -62,7 +62,7 @@ compose.desktop {
             }
             linux {
                 iconFile.set(project.file("icons/notepad.png"))
-                packageName = "notepad-kmp"
+                packageName = "noteread"
             }
         }
     }

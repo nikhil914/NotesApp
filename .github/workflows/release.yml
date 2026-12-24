@@ -91,7 +91,7 @@ jobs:
         if: steps.version.outputs.build == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: notepad-release-${{ github.run_number }}
+          name: noteread-release-${{ github.run_number }}
           path: |
             androidApp/build/outputs/bundle/release/*.aab
             androidApp/build/outputs/apk/release/*.apk
@@ -106,8 +106,8 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           CODE: ${{ steps.version.outputs.code }}
         run: |
-          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "notepad-$TAG.aab"
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk "notepad-$TAG.apk"
+          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "noteread-$TAG.aab"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "noteread-$TAG.apk"
           cp androidApp/build/outputs/mapping/release/mapping.txt "mapping-$TAG.txt"
           notes="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
           [ -f "$notes" ] || { echo "Release $TAG" > "$RUNNER_TEMP/notes.txt"; notes="$RUNNER_TEMP/notes.txt"; }
@@ -115,7 +115,7 @@ jobs:
             gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$notes"
             echo "created=true" >> "$GITHUB_OUTPUT"
           fi
-          gh release upload "$TAG" "notepad-$TAG.apk" "notepad-$TAG.aab" "mapping-$TAG.txt" --clobber
+          gh release upload "$TAG" "noteread-$TAG.apk" "noteread-$TAG.aab" "mapping-$TAG.txt" --clobber
 
       # Play gets a bundle only when this run published a new GitHub release, or on a manual
       # run with play_upload ticked. Both paths require the upload key, never debug signing.

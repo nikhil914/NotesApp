@@ -1,4 +1,4 @@
-# Releasing Notepad
+# Releasing NoteRead
 
 A release is one push to `main` with a new `versionName`. The **Android release** workflow then builds the
 signed app, creates the tag and the GitHub release (APK, bundle and R8 mapping), and uploads the bundle to
@@ -8,12 +8,13 @@ Google Play's internal testing track once that is set up.
 
 | | |
 |---|---|
+| Name | NoteRead on the phone, "NoteRead: Notepad & Read" in the store |
 | Package name | `dev.nikhil.notepad` (permanent once uploaded) |
 | Version | `versionCode` / `versionName` in `androidApp/build.gradle.kts` |
 | Target SDK | 37 (new apps need 36 since 31 August 2026) |
 | Min SDK | 24 (Android 7.0) |
 | Permissions | internet, foreground service (media playback), wake lock |
-| Privacy policy URL | https://nikhil914.github.io/notepad/privacy/ (source: the nikhil914.github.io repository) |
+| Privacy policy URL | https://nikhil914.github.io/noteread/privacy/ (source: the nikhil914.github.io repository) |
 | Store listing | `fastlane/metadata/android/en-US/` |
 
 ## Signing key
@@ -64,7 +65,7 @@ Without the first two the workflow skips Google Play. Also needed:
 
 - Create the app in Play Console. This registers the package name to the account, so it also shows at once if
   someone else has it. Then upload the first bundle by hand. It is on the GitHub release.
-- Users and permissions > the service account > App permissions: Notepad, "Release apps to testing tracks".
+- Users and permissions > the service account > App permissions: NoteRead, "Release apps to testing tracks".
 - A personal developer account made after 13 November 2023 needs a closed test with 12 testers for 14 days
   before production.
 
@@ -80,7 +81,7 @@ which sends that text to ElevenLabs.
 
 The user starts this by entering a key and choosing a voice, which is why it is not listed as sharing.
 
-**Foreground service.** The form appears once a bundle is uploaded. Type: media playback.
+**Foreground service.** The form appears once a bundle is uploaded. Type: media playback. Use case: Media Playback.
 
 - Description: "Reads the user's own note or ebook aloud. The user starts it with Read aloud. It goes on with the
   screen off or in another app, with pause, skip and stop in the notification, and ends when the user stops it

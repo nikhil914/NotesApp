@@ -15,7 +15,7 @@ import dev.nikhil.notepad.app.AppIntent
 @Composable
 internal fun AboutDialog(version: String?, close: () -> Unit, send: (AppIntent) -> Unit) {
     val browser = LocalUriHandler.current
-    DialogFrame("Notepad", close) {
+    DialogFrame("NoteRead", close) {
         if (version != null) Hint("Version $version")
         Choice("Privacy policy", detail = PRIVACY_POLICY.removePrefix("https://")) {
             // Without a browser there is nothing to open. The address stays readable.
@@ -34,4 +34,4 @@ internal fun LicencesDialog(close: () -> Unit) {
     }
 }
 
-private const val PRIVACY_POLICY = "https://nikhil914.github.io/notepad/privacy/"
+private const val PRIVACY_POLICY = "https://nikhil914.github.io/noteread/privacy/"

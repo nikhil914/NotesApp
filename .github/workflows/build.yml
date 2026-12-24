@@ -36,7 +36,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: notepad-debug-apk
+          name: noteread-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
