@@ -7,7 +7,7 @@ WRITE
 • Unsaved text and open tabs come back after you close the app
 • Line numbers, word wrap, zoom, three fonts, light and dark theme
 • Opens .txt files straight from your file manager
-• UTF-8, UTF-16 and older encodings, with Windows, Unix or Mac line endings
+• UTF-8, UTF-16 and older encodings, with CRLF, LF or CR line endings
 
 EDIT LIKE A PRO
 • Find and replace, with whole words and regular expressions
@@ -31,7 +31,7 @@ LISTEN
 • Have a selection, a note or a whole book read aloud, with the sentence highlighted
 • Natural voices in 31 languages. Download them once (129 MB) and they work offline
 • Speed, skip and a sleep timer. Reading goes on with the screen off
-• Or use your phone's own voices, or your ElevenLabs voices with your own key
+• Or use your phone's own voices, or an online voice account of your own
 
 TRANSLATE
 • Translate a selection, a note or a whole book between 59 languages, with the original text beside it if you like
@@ -39,6 +39,6 @@ TRANSLATE
 • Translations are powered by Google Translate (https://cloud.google.com/translate)
 
 PRIVATE
-Your files stay on your device, and the app only opens what you choose. It goes online only to download voices and languages, to open web pages you choose, or to use ElevenLabs if you add your key. If you translate, Google receives usage figures, but not your text.
+Your files stay on your device, and the app only opens what you choose. It goes online only to download voices and languages, to open web pages you choose, or to use your own online voice account if you add its key. If you translate, the translation library sends usage figures to its maker, but not your text.
 
 Scanned PDFs can be viewed but not read aloud. Books with copy protection and PDFs with a password do not open.
