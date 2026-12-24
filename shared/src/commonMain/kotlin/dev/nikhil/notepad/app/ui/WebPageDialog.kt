@@ -25,7 +25,7 @@ import dev.nikhil.notepad.app.AppIntent
 
 @Composable
 internal fun WebPageDialog(dialog: AppDialog.OpenWebPage, close: () -> Unit, send: (AppIntent) -> Unit) {
-    var address by remember { mutableStateOf(dialog.address) }
+    var address by remember(dialog.address) { mutableStateOf(dialog.address) }
     val canOpen = address.isNotBlank() && !dialog.isLoading
     val open = { if (canOpen) send(AppIntent.OpenWebPage(address)) }
     DialogFrame(
