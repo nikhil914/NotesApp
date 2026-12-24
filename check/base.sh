@@ -21,7 +21,7 @@ for n in re.findall(r'<node [^>]*>', open('u.xml').read()):
 P
 echo "$1 -> $(cat xy)" >> shots/taps.txt; [ -s xy ] && adb shell input tap $(cat xy); sleep ${2:-2}; }
 texts() { rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; echo "== $1" >> shots/texts.txt; grep -oE '(text|content-desc)="[^"]+"' u.xml | cut -c1-160 >> shots/texts.txt; }
-A=dev.nikhil.notepad/dev.nikhil.notepad.android.MainActivity
+P=com.redbrickdev.NoteRead; A=$P/dev.nikhil.notepad.android.MainActivity
 adb shell wm size 1080x1920; adb shell wm density 420
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter
@@ -32,7 +32,7 @@ adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi s
 java -jar aab/bundletool.jar install-apks --apks /tmp/a.apks --adb $ANDROID_HOME/platform-tools/adb 2>&1 | tee shots/install.txt; adb logcat -c
 for f in moby.azw3 Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 4
-sleepuntil() { for i in $(seq 1 ${2:-40}); do rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q "$1" u.xml && break; adb logcat -d -b crash | grep -q "Process: dev.nikhil" && break; sleep 2; done; echo "wait $1: $i" >> shots/taps.txt; }
+sleepuntil() { for i in $(seq 1 ${2:-40}); do rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q "$1" u.xml && break; adb logcat -d -b crash | grep -q "Process: com.redbrickdev" && break; sleep 2; done; echo "wait $1: $i" >> shots/taps.txt; }
 pick() { for i in $(seq 1 12); do rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q "text=\"$1\"" u.xml && break; adb shell input swipe 540 1400 540 800 400; sleep 1; done; tapt "$1" 3; }
 view() { ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep "$1" | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); echo "$1 id $ID" >> shots/taps.txt
 adb shell am start -W -a android.intent.action.VIEW -t $2 --grant-read-uri-permission -d content://media/external/file/$ID -n $A | tee -a shots/start.txt; sleep 6; }

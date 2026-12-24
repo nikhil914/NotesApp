@@ -6,7 +6,7 @@ concurrency:
   group: smoke
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   signature:
@@ -16,14 +16,37 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: actions/download-artifact@v8
-        with: { name: release-android, path: files, run-id: 51576176651, github-token: '${{ github.token }}' }
+        with: { name: release-android, path: files, run-id: 51641513981, github-token: '${{ github.token }}' }
       - run: |
-          cd files; ls -l; sha256sum *
-          jarsigner -verify noteread-v1.1.0.aab | head -3
-          keytool -printcert -jarfile noteread-v1.1.0.aab > /tmp/c.txt
+          cd files; ls -l; sha256sum *; V=noteread-v1.1.1
+          jarsigner -verify $V.aab | head -3
+          keytool -printcert -jarfile $V.aab > /tmp/c.txt
           grep -E 'Valid from|SHA256:|Signature algorithm|Public Key' /tmp/c.txt
           grep -qiE 'CN=Android Debug|CN=Check|CN=Notepad($|,)' /tmp/c.txt && echo "TEST OR DEBUG KEY" || echo "not a debug or test key"
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs noteread-v1.1.0.apk | grep -E 'SHA-256|Verified'
-          curl -sSfL -o /tmp/b.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
-          java -jar /tmp/b.jar validate --bundle noteread-v1.1.0.aab > /dev/null && echo "bundle valid"
-          java -jar /tmp/b.jar dump manifest --bundle noteread-v1.1.0.aab | grep -oE 'package="[^"]*"|version(Code|Name)="[^"]*"|targetSdkVersion="[^"]*"|debuggable="[^"]*"'
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs $V.apk | grep -E 'SHA-256|Verified'
+          mkdir ../aab; cd ../aab; mv ../files/$V.aab app.aab
+          curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar bundletool.jar validate --bundle app.aab > /dev/null && echo "bundle valid"
+          java -jar bundletool.jar dump manifest --bundle app.aab > manifest.xml
+          grep -oE 'package="[^"]*"|version(Code|Name)="[^"]*"|targetSdkVersion="[^"]*"|debuggable="[^"]*"|authorities="[^"]*"|uses-permission [^>]*' manifest.xml | tee facts.txt
+          # Only for installing on the emulator.
+          keytool -genkeypair -keystore k.jks -storepass password -keypass password -alias a -keyalg RSA -dname CN=Check -validity 100
+      - uses: actions/upload-artifact@v7
+        with: { name: aab, path: aab, retention-days: 1 }
+  emulator:
+    needs: signature
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v8
+        with: { name: aab, path: aab }
+      - run: timeout 900 bash check/android.sh
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p shots; cp aab/facts.txt aab/manifest.xml shots/; cd shots; git init -q -b out; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Release check"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:play-check-name

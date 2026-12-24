@@ -16,7 +16,6 @@ for n in re.findall(r'<node [^>]*>', open('u.xml').read()):
 if c: a=c[-1]; print((a[0]+a[2])//2,(a[1]+a[3])//2)
 P
 [ -s xy ] && adb shell input tap $(cat xy); sleepuntil 'text="Powered by Google Translate"' 15; sleep 2; shot w9; texts translated
-adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 6; shot r1; texts restored
+adb shell am force-stop $P; adb shell am start -W -n $A; sleep 6; shot r1; texts restored
 adb shell input keyevent 4; sleep 2; tapt "View" 2; adb shell input swipe 750 1500 750 500 300; sleep 1; tapt "About" 2; shot r2; texts about; tapt "Close" 2
 view moby.azw3 application/octet-stream; shot m1; view Trip.txt text/plain; shot t1; texts trip
-cp check/service.mp4 shots/
