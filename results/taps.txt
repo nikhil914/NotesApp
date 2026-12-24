@@ -1,7 +1,0 @@
-File -> 78 297
-Open web page -> 247 462
-Open -> 378 363
-Contents and -> 
-File -> 78 297
-Recent files -> 247 588
-Kotlin -> 

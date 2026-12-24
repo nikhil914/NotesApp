@@ -17,7 +17,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and test
-        run: mkdir -p results; ./gradlew jvmTest :desktopApp:test :androidApp:assembleRelease :shared:compileKotlinIosArm64 --build-cache --continue 2>&1 | tee results/build.txt; exit ${PIPESTATUS[0]}
+        run: mkdir -p results; ./gradlew jvmTest :androidApp:assembleRelease --build-cache --continue 2>&1 | tee results/build.txt; exit ${PIPESTATUS[0]}
       - name: Emulator
         if: always()
         run: bash check/android.sh

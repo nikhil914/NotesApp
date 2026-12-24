@@ -29,14 +29,14 @@ adb install /tmp/r.apk; adb logcat -c
 waitpage() { for i in $(seq 1 15); do sleep 2; rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q 'Getting the page' u.xml || break; done; sleep 2; }
 share() { adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$2' -n $A" >> results/start.txt; waitpage; shot $1; texts $1; }
 adb shell am start -W -n $A; sleep 5; tapt File 2; shot menu; tapt "Open web page" 2; adb shell input text "paulgraham.com/greatwork.html"; sleep 1; shot dialog; tapt "Open" 0; adb shell input keyevent 66; waitpage; shot typed; texts typed
-share wiki "Kotlin https://en.wikipedia.org/wiki/Kotlin_(programming_language)"
-adb shell input swipe 540 1500 540 300 200; sleep 2; shot wiki2; tapt "Contents and" 2; shot contents; adb shell input keyevent 4; sleep 1
-share book "https://www.gutenberg.org/ebooks/2701.epub3.images"
-share hindi "https://hi.wikipedia.org/wiki/%E0%A4%A6%E0%A4%BF%E0%A4%B2%E0%A5%8D%E0%A4%B2%E0%A5%80"
+share article "Lucid https://techcrunch.com/2026/12/23/inside-lucids-race-to-mass-produce-robotaxis-for-uber/"
+adb shell input swipe 540 1500 540 500 300; sleep 2; shot article2
+share book "https://www.gutenberg.org/files/1342/1342-h/1342-h.htm"
+tapt "Contents and" 2; shot contents; adb shell input keyevent 4; sleep 1
 share bad "https://nosuchhost.example/page"
-adb shell input keyevent 4; sleep 1
-share note "Milk and eggs"
+share bad2 "https://nosuchhost.example/other"
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
-adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 5
-tapt File 2; tapt "Recent files" 2; shot recent; texts recent; tapt "Kotlin" 5; shot offline; texts offline
+adb shell am force-stop dev.nikhil.notepad; adb shell am start -W -n $A; sleep 6; shot restored; texts restored
+adb shell input keyevent 4; sleep 2; tapt File 2; tapt "Recent files" 2; texts recent; tapt "Inside" 5; shot offline; texts offline
 adb logcat -d -b crash > results/crash.txt
