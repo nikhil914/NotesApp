@@ -204,10 +204,13 @@ jobs:
           {
             if [ -f "$changes" ]; then cat "$changes"; else echo "Release $TAG"; fi
             printf '\n'
-            cat docs/downloads.md
+            # The Android files can follow later, so their paragraph waits for them.
+            if ls files/*.apk > /dev/null 2>&1; then cat docs/downloads.md; else sed '/^\*\*Android/,$d' docs/downloads.md; fi
           } > "$RUNNER_TEMP/notes.md"
           if ! gh release view "$TAG" > /dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" --title "NoteRead ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          elif ls files/*.apk > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release upload "$TAG" files/* --clobber
 
