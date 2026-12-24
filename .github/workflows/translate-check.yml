@@ -1,0 +1,29 @@
+name: Translation check
+on:
+  push:
+    branches: [translate-check]
+concurrency:
+  group: translate-check
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew jvmTest :androidApp:assembleRelease --build-cache --continue
+      - name: Emulator
+        run: bash check/android.sh
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p shots
+          cp androidApp/build/outputs/logs/manifest-merger-release-report.txt shots/ || true
+          cd shots; git init -q -b translate-results; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Translation check"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" translate-results
