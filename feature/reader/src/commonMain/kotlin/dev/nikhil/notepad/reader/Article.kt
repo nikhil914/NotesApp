@@ -66,7 +66,7 @@ private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
 private class PageFacts(private val page: Document, address: String) {
     private val described: JsonObject? = page.select("script[type=application/ld+json]").firstNotNullOfOrNull { article(parse(it.data())) }
 
-    val site: String = meta("og:site_name") ?: address.substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.")
+    val site: String = meta("og:site_name")?.takeUnless { "://" in it } ?: hostOf(address)
     val title: String = title() ?: site
     val author: String? = (names(described?.get("author")) ?: meta("author", "article:author", "parsely-author", "dc.creator") ?: byline())
         ?.trim()?.takeUnless { it.startsWith("http") || it.length > MAX_NAME || it.equals(site, ignoreCase = true) }
