@@ -1,0 +1,30 @@
+Trip.txt id 1000000017
+View -> 340 297
+Translate with Google -> 503 463
+To -> 
+Choose -> 
+Hindi -> 
+Download -> 
+wait Open in a new tab: 40
+Open in a new tab -> 
+Trip.txt id 1000000017
+Translate -> 
+wait text="Replace": 5
+Replace -> 
+moby.azw3 id 1000000016
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Translate with Google -> 658 171
+Translate -> 
+wait text="Powered by Google Translate": 60
+Next chapter -> 
+Translate with Google -> 
+Show the original -> 
+Close -> 
+Next chapter -> 
+Translate with Google -> 
+Show original -> 

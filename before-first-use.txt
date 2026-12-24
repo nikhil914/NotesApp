@@ -1,0 +1,19 @@
+12-24 07:52:02.085  3504  3594 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+12-24 07:52:04.898  1562  2035 I GmsDebugLogger: [53] +mlkit.barcode.ui:0
+12-24 07:52:06.935  1562  3727 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-24 07:52:06.935  1562  3727 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-24 07:52:06.935  1562  3727 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-24 07:52:06.935  1562  3727 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-24 07:52:07.093  1562  2992 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-24 07:52:07.093  1562  2992 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-24 07:52:07.093  1562  2992 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-24 07:52:07.093  1562  2992 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-24 07:52:10.398  1562  2037 I ChimeraConfigurator: Detected pending changes for urgent request: []. Pending module sets: container:2423359190800+maps_core+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+12-24 07:52:10.524  1562  2037 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, MapsCoreDynamite.integ:241610202100800, TfliteDynamiteDynamite.integ:264010405100800, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-24 07:52:10.524  1562  2037 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[MapsCoreDynamite.integ:241610202100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-24 07:52:11.614  1562  2999 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.barcode.ui:0
+12-24 07:52:11.702  1562  2999 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.barcode.ui]. Pending module sets: container:2423359190800+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+12-24 07:52:11.728  1562  2999 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, TfliteDynamiteDynamite.integ:264010405100800:permitMetered, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-24 07:52:11.730  1562  2999 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-24 07:52:11.734  1562  2999 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-24 07:52:15.946  3504  3591 I BugleNetwork: FirebaseRegistrationStartupTask: Enabling Firebase component

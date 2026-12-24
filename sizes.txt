@@ -1,0 +1,5 @@
+androidApp/build/outputs/apk/release:
+total 144144
+-rw-r--r-- 1 runner runner 147590504 Dec 24 07:50 androidApp-release-unsigned.apk
+drwxr-xr-x 4 runner runner      4096 Dec 24 07:50 baselineProfiles
+-rw-r--r-- 1 runner runner       756 Dec 24 07:50 output-metadata.json

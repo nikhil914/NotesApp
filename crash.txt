@@ -1,0 +1,40 @@
+--------- beginning of crash
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: Process: dev.nikhil.notepad, PID: 4158
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from field 'hs3 c21.b' on a null object reference in method 'java.lang.Object ce1.a(java.lang.String, xz)'
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at ce1.a(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:70)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at ca.invokeSuspend(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:48)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at ca.invoke(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:16)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at zy2.invokeSuspend(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:90)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at zy2.invoke(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:27)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at z52.invokeSuspend(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:157)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at wj.resumeWith(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:8)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at c60.run(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:114)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-24 07:52:36.132  4158  4158 E AndroidRuntime: 	Suppressed: t40: [hk2{Cancelling}@ede31ef, Dispatchers.Main]
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: Process: dev.nikhil.notepad, PID: 5697
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from field 'java.util.HashMap u32.a' on a null object reference in method 'java.io.Serializable ce1.c(xz)'
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at ce1.c(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:57)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at dg.g(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:89)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at zy2.invokeSuspend(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:111)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at zy2.invoke(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:27)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at z52.invokeSuspend(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:157)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at wj.resumeWith(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:8)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at c60.run(r8-map-id-6a2b0a7028fbee8ae9bcf5460d549d49ce2c47739e342a7ea0146c1f64281cee:114)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-24 07:59:28.561  5697  5697 E AndroidRuntime: 	Suppressed: t40: [hk2{Cancelling}@9baa130, Dispatchers.Main]
