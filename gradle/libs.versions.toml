@@ -12,6 +12,8 @@ commonsCompress = "1.28.0"
 sherpa = "2.0.4"
 pdfium = "2.0.3"
 pdfbox = "3.0.8"
+mlkitTranslate = "17.0.3"
+mlkitLanguage = "17.0.6"
 activityCompose = "1.13.1"
 android-compileSdk = "37"
 android-targetSdk = "37"
@@ -36,6 +38,8 @@ sherpa-android = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx", version.ref = "
 sherpa-jvm = { module = "com.k2fsa.sherpa.onnx:sherpa-onnx-jvm", version.ref = "sherpa" }
 pdfium-android = { module = "io.legere:pdfiumandroid", version.ref = "pdfium" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
+mlkit-language = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguage" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 
 [plugins]

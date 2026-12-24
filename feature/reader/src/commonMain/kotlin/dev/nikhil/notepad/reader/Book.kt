@@ -24,6 +24,9 @@ interface Book {
     /** BCP 47 tag such as `en`, when the book names one. */
     val language: String?
 
+    /** The page that the book was made from. */
+    val webAddress: String? get() = null
+
     /** Never empty. */
     val chapters: List<ChapterInfo>
 
@@ -68,6 +71,21 @@ class Chapter(val blocks: List<Block>, val pages: List<OriginalPage> = emptyList
     /** The original page that holds [offset], as an index into [pages]. */
     fun pageAt(offset: Int): Int = pages.indexOfLast { it.start <= offset }.coerceAtLeast(0)
 
+    /** The same chapter with other words in some of its blocks. Pictures and dividers stay as they are. */
+    fun withTexts(texts: Map<Int, String>): Chapter {
+        if (texts.isEmpty()) return this
+        val changed = Chapter(blocks.mapIndexed { index, block -> texts[index]?.let(block::withText) ?: block })
+        return if (pages.isEmpty()) changed else Chapter(changed.blocks, pages.map { it.copy(start = place(it.start, changed)) })
+    }
+
+    /** Where a position of this chapter is in [other], the same chapter with other words. */
+    fun place(offset: Int, other: Chapter): Int {
+        val block = blockAt(offset)
+        val before = blocks.getOrNull(block)?.text ?: return 0
+        val inside = (offset - starts[block]).coerceIn(0, before.length)
+        return other.starts[block] + movedTo(inside, before, other.blocks[block].text)
+    }
+
     private companion object {
         const val SEPARATOR = "\n\n"
     }
@@ -103,6 +121,26 @@ sealed interface Block {
 
     data object Divider : Block {
         override val text: String get() = ""
+    }
+}
+
+private fun Block.withText(text: String): Block = when (this) {
+    is Block.Heading -> copy(text = text)
+    is Block.Paragraph -> copy(
+        text = text,
+        spans = spans.map { it.copy(start = movedTo(it.start, this.text, text), end = movedTo(it.end, this.text, text)) }.filter { it.start < it.end },
+    )
+    is Block.Image, Block.Divider -> this
+}
+
+/** Finds a position again after an edit. What the two texts share at their start and end stays with its characters. */
+private fun movedTo(offset: Int, before: String, after: String): Int {
+    val start = before.commonPrefixWith(after).length
+    val end = minOf(before.commonSuffixWith(after).length, minOf(before.length, after.length) - start)
+    return when {
+        offset <= start -> offset
+        offset >= before.length - end -> offset + after.length - before.length
+        else -> minOf(offset, after.length - end)
     }
 }
 

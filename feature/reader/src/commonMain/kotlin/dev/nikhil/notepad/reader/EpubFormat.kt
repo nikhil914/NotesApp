@@ -60,7 +60,7 @@ internal class EpubArchive(private val zip: FileSystem) {
     val paths: List<String> get() = names.values.map { it.toString().removePrefix("/") }
 
     fun bytes(path: String): ByteArray? {
-        val file = names["/" + path.lowercase()] ?: names["/" + decoded(path).lowercase()] ?: return null
+        val file = names["/" + path.lowercase()] ?: names["/" + decodePercent(path).lowercase()] ?: return null
         return try {
             zip.read(file) { readByteArray() }
         } catch (_: IOException) {
@@ -68,7 +68,7 @@ internal class EpubArchive(private val zip: FileSystem) {
         }
     }
 
-    fun size(path: String): Long = (names["/" + path.lowercase()] ?: names["/" + decoded(path).lowercase()])?.let { zip.metadataOrNull(it)?.size } ?: 0
+    fun size(path: String): Long = (names["/" + path.lowercase()] ?: names["/" + decodePercent(path).lowercase()])?.let { zip.metadataOrNull(it)?.size } ?: 0
 
     fun xml(path: String): Document? = bytes(path)?.let { Ksoup.parse(text(it), Parser.xmlParser()) }
 
@@ -93,6 +93,7 @@ internal class EpubBook(private val archive: EpubArchive, fallbackTitle: String,
     override val title: String
     override val authors: List<String>
     override val language: String?
+    override val webAddress: String?
     private val content: PagedHtml
     override val chapters: List<ChapterInfo> get() = content.chapters
 
@@ -104,7 +105,8 @@ internal class EpubBook(private val archive: EpubArchive, fallbackTitle: String,
         val opf = archive.xml(packagePath) ?: throw BookFormatException("$fallbackTitle is damaged.")
         title = opf.all("title").firstOrNull()?.text()?.trim()?.ifEmpty { null } ?: fallbackTitle
         authors = opf.all("creator").map { it.text().trim() }.filter { it.isNotEmpty() }
-        language = opf.all("language").firstOrNull()?.text()?.trim()?.ifEmpty { null }
+        language = opf.all("language").firstOrNull()?.text()?.trim()?.takeUnless { it.isEmpty() || it == "und" }
+        webAddress = opf.all("identifier").map { it.text().trim() }.firstOrNull { it.startsWith(WEB_IDENTIFIER) }?.removePrefix(WEB_IDENTIFIER)
 
         val items = opf.all("item").associateBy { it.attr("id") }
         val spine = opf.all("itemref").filter { it.attr("linear") != "no" }
@@ -178,7 +180,7 @@ private fun Element.all(name: String): List<Element> =
 
 /** Turns [link], found in [base], into a path from the top of the archive. */
 internal fun resolvePath(base: String, link: String): String {
-    val target = decoded(link.substringBefore('#').substringBefore('?'))
+    val target = decodePercent(link.substringBefore('#').substringBefore('?'))
     val parts = if (target.startsWith('/')) ArrayList() else ArrayList(base.split('/').dropLast(1))
     for (part in target.split('/')) when (part) {
         "", "." -> Unit
@@ -188,7 +190,7 @@ internal fun resolvePath(base: String, link: String): String {
     return parts.joinToString("/")
 }
 
-private fun decoded(path: String): String {
+internal fun decodePercent(path: String): String {
     if ('%' !in path) return path
     val bytes = ArrayList<Byte>(path.length)
     var index = 0

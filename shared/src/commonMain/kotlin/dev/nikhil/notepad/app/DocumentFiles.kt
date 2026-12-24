@@ -42,6 +42,9 @@ interface DocumentFiles {
     suspend fun write(file: FileRef, bytes: ByteArray): SavedFile
 
     suspend fun modifiedAt(file: FileRef): Long?
+
+    /** A reference to a file that the app itself keeps at [path]. */
+    suspend fun ownFile(path: String, name: String): FileRef = FileRef(path, name, path)
 }
 
 /**
@@ -76,6 +79,8 @@ class FileKitDocumentFiles(private val dispatcher: CoroutineDispatcher) : Docume
         }
         FileRef(token, file.name, file.path).also { picked[it.token] = file }
     }
+
+    override suspend fun ownFile(path: String, name: String): FileRef = reference(PlatformFile(path))
 
     override suspend fun read(file: FileRef): LoadedFile = guarded("Could not open ${file.name}") {
         withContext(dispatcher) {

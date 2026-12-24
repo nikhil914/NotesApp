@@ -30,6 +30,7 @@ kotlin {
             api(project(":editor"))
             api(project(":feature:narrator"))
             api(project(":feature:reader"))
+            api(project(":feature:translate"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)

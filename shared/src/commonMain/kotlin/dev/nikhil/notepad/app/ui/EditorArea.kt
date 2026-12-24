@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +44,7 @@ import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.Pane
 import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.app.Tab
+import dev.nikhil.notepad.app.TranslateIntent
 import dev.nikhil.notepad.editor.EditorClipboard
 import dev.nikhil.notepad.editor.EditorOptions
 import dev.nikhil.notepad.editor.NotepadEditor
@@ -64,7 +67,7 @@ internal fun EditorArea(state: AppState, setup: EditorSetup, isTouch: Boolean, m
     // A phone keeps its keyboard hidden until the text is tapped.
     val takesFocus = !isTouch && state.dialog == null && !state.find.isOpen
     if (second == null) {
-        PaneEditor(first, Pane.First, takesFocus, state.speech.isAvailable, setup, modifier.fillMaxSize())
+        PaneEditor(first, Pane.First, takesFocus, state, setup, modifier.fillMaxSize())
         return
     }
     var share by remember { mutableFloatStateOf(0.5f) }
@@ -80,7 +83,7 @@ internal fun EditorArea(state: AppState, setup: EditorSetup, isTouch: Boolean, m
             Column(size) {
                 PaneTitle(state, if (pane == Pane.First) first else second, pane, setup.send)
                 val hasFocus = takesFocus && state.focusedPane == pane
-                PaneEditor(if (pane == Pane.First) first else second, pane, hasFocus, state.speech.isAvailable, setup, Modifier.weight(1f).fillMaxWidth())
+                PaneEditor(if (pane == Pane.First) first else second, pane, hasFocus, state, setup, Modifier.weight(1f).fillMaxWidth())
             }
         }
         val line = MaterialTheme.colorScheme.outlineVariant
@@ -123,7 +126,7 @@ private fun PaneTitle(state: AppState, tab: Tab, pane: Pane, send: (AppIntent) -
 }
 
 @Composable
-private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, canReadAloud: Boolean, setup: EditorSetup, modifier: Modifier) = key(tab.id, pane) {
+private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, state: AppState, setup: EditorSetup, modifier: Modifier) = key(tab.id, pane) {
     LaunchedEffect(takesFocus) { if (takesFocus) tab.view(pane).requestFocus() }
     NotepadEditor(
         state = tab.view(pane),
@@ -134,13 +137,13 @@ private fun PaneEditor(tab: Tab, pane: Pane, takesFocus: Boolean, canReadAloud: 
         onZoom = { setup.send(AppIntent.Zoom(it)) },
         onFocused = { setup.send(AppIntent.FocusPane(pane)) },
         contextMenu = { _, dismiss -> PagedMenu(true, dismiss, setup.menus::context) },
-        selectionToolbar = { TouchToolbar(tab, setup, canReadAloud) },
+        selectionToolbar = { TouchToolbar(tab, setup, state.speech.isAvailable, state.translation.isAvailable) },
     )
 }
 
-/** Cut, copy, paste and read aloud above a touch selection. */
+/** What to do with the text, above a touch selection. */
 @Composable
-private fun TouchToolbar(tab: Tab, setup: EditorSetup, canReadAloud: Boolean) {
+private fun TouchToolbar(tab: Tab, setup: EditorSetup, canReadAloud: Boolean, canTranslate: Boolean) {
     val hasSelection = !tab.document.primary.isCollapsed
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -148,11 +151,12 @@ private fun TouchToolbar(tab: Tab, setup: EditorSetup, canReadAloud: Boolean) {
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
     ) {
-        Row {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             if (hasSelection) {
                 ToolbarText("Cut", setup.actions::cut)
                 ToolbarText("Copy", setup.actions::copy)
                 if (canReadAloud) ToolbarText("Listen") { setup.send(SpeechIntent.Start) }
+                if (canTranslate) ToolbarText("Translate") { setup.send(TranslateIntent.Document) }
             }
             ToolbarText("Paste", setup.actions::paste)
             ToolbarText("Select all") { setup.send(AppIntent.Edit(EditorAction.SelectAll)) }

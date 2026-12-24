@@ -33,6 +33,7 @@ import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.SpeechIntent
+import dev.nikhil.notepad.app.TranslateIntent
 import dev.nikhil.notepad.text.EditorAction
 
 internal sealed interface MenuEntry {
@@ -151,6 +152,7 @@ internal class AppMenus(
         val tab = state.currentTab
         add(item("New tab", AppIntent.NewTab, keys.command("N")))
         add(item("Open…", AppIntent.OpenFiles, keys.command("O")))
+        add(open("Open web page…", AppDialog.OpenWebPage(), keys.command("O", shift = true)))
         add(open("Recent files…", AppDialog.RecentFiles, enabled = state.recentFiles.isNotEmpty()))
         add(MenuEntry.Divider)
         add(item("Save", AppIntent.Save, keys.command("S")))
@@ -263,6 +265,7 @@ internal class AppMenus(
             item("Read as book", ReaderIntent.ReadTab, enabled = hasText),
             item("Read aloud", SpeechIntent.Start, keys.plain("F9"), hasText && state.speech.isAvailable),
             item("Voices…", SpeechIntent.ShowVoices, enabled = state.speech.isAvailable),
+            *translate(hasText),
             MenuEntry.Divider,
             option("Toolbar", settings.toolbar) { AppIntent.ChangeSettings { it.copy(toolbar = !it.toolbar) } },
             option("Status bar", settings.statusBar) { AppIntent.ChangeSettings { it.copy(statusBar = !it.statusBar) } },
@@ -278,6 +281,10 @@ internal class AppMenus(
         )
     }
 
+    /** Nothing where the platform can not translate. */
+    private fun translate(enabled: Boolean = true): Array<MenuEntry> =
+        if (state.translation.isAvailable) arrayOf(item("Translate with Google…", TranslateIntent.Document, enabled = enabled)) else emptyArray()
+
     /** The short menu for a right click in the text. */
     fun context(): List<MenuEntry> = listOf(
         edit("Undo", EditorAction.Undo, keys.command("Z"), state.currentTab?.document?.canUndo == true),
@@ -291,5 +298,6 @@ internal class AppMenus(
         edit("Toggle bookmark", EditorAction.ToggleBookmark, keys.command("B")),
         item("Find…", AppIntent.OpenFind(replace = false), keys.command("F")),
         item("Read aloud", SpeechIntent.Start, keys.plain("F9"), state.speech.isAvailable),
+        *translate(),
     )
 }

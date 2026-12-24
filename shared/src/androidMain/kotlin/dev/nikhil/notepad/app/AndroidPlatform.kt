@@ -16,6 +16,8 @@ import dev.nikhil.notepad.narrator.SupertonicPack
 import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import dev.nikhil.notepad.narrator.UrlHttpCaller
 import dev.nikhil.notepad.reader.PdfiumEngine
+import dev.nikhil.notepad.reader.UrlWebSource
+import dev.nikhil.notepad.translate.MlKitEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -35,6 +37,10 @@ fun androidPlatform(context: Context): AppPlatform {
         share = { name, bytes -> shareText(app, name, bytes) },
         speech = androidSpeech(app),
         pdf = PdfiumEngine(),
+        translator = MlKitEngine(app),
+        web = UrlWebSource(Dispatchers.IO),
+        // Android stops backing up an app that has more than 25 MB, and notes matter more than pages that can be fetched again.
+        webFolder = File(app.noBackupFilesDir, "web-books").toOkioPath(),
         version = app.packageManager.getPackageInfo(app.packageName, 0).versionName,
     )
 }
