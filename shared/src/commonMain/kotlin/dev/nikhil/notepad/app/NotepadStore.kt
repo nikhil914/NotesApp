@@ -305,9 +305,10 @@ class NotepadStore(
     private suspend fun export(name: String, content: suspend () -> ByteArray?) {
         val target = files.pickToSave(name) ?: return
         mutableState.update { it.copy(isBusy = true) }
-        content()?.let { files.write(target, it) }
+        val bytes = content()
+        if (bytes != null) files.write(target, bytes)
         mutableState.update { it.copy(isBusy = false) }
-        notify("Saved ${target.name}.")
+        if (bytes != null) notify("Saved ${target.name}.")
     }
 
     private suspend fun readFromSelection() {

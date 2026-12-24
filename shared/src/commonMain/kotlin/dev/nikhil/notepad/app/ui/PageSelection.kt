@@ -95,7 +95,7 @@ internal class PageSelection(private val page: PageLayout, private val onChange:
     }
 
     private companion object {
-        const val SCROLL_FRAMES = 4f
+        const val SCROLL_FRAMES = 6f
     }
 }
 

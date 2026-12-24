@@ -339,15 +339,23 @@ internal class BookReader(
     }
 
     private fun foundPlace(chapter: Int, text: String, match: TextMatch): FoundPlace {
-        val from = maxOf(0, match.start - PREVIEW_BEFORE)
+        // Starts with a whole word.
+        val near = maxOf(0, match.start - PREVIEW_BEFORE)
+        val from = if (near == 0) 0 else (near..match.start).firstOrNull { text[it - 1].isWhitespace() } ?: near
         val preview = text.substring(from, minOf(text.length, match.end + PREVIEW_LENGTH)).replace('\n', ' ')
         return FoundPlace(BookPlace(chapter, match.start), match.end, preview, match.start - from until match.end - from)
     }
 
-    /** The whole book with the user's changes, as an EPUB file. */
+    /** The whole book with the user's changes, as an EPUB file. Null when the book was closed before it was done. */
     suspend fun export(modifiedAt: String): ByteArray? {
         val reader = current ?: return null
-        return withContext(worker) { EpubWriter.write(reader.book, "urn:noteread:${reader.id}", modifiedAt) { load(reader.book, it, reader.edits) } }
+        val bytes = try {
+            withContext(worker) { EpubWriter.write(reader.book, "urn:noteread:${reader.id}", modifiedAt) { load(reader.book, it, reader.edits) } }
+        } catch (error: BookFormatException) {
+            throw FileAccessException(error.message.orEmpty(), error)
+        }
+        // A book that was closed in the meantime may have given only part of its text.
+        return bytes.takeIf { current?.book === reader.book }
     }
 
     fun delete(bookmark: BookBookmark) = change { it.copy(bookmarks = it.bookmarks - bookmark) }
@@ -400,7 +408,7 @@ internal class BookReader(
 
     private companion object {
         const val PREVIEW_LENGTH = 90
-        const val PREVIEW_BEFORE = 30
+        const val PREVIEW_BEFORE = 18
         const val MAX_FOUND = 500
         const val SAVE_DELAY_MILLIS = 1_000L
     }

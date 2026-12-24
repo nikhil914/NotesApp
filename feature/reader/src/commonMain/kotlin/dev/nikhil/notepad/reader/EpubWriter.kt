@@ -9,6 +9,7 @@ object EpubWriter {
      * @param id tells this book apart from others.
      * @param modifiedAt in UTC, such as `2026-01-31T08:00:00Z`.
      * @param chapter gives the text of each chapter, which may differ from the one in [book].
+     * @throws BookFormatException when the file would not fit into memory, as with a long scanned book.
      */
     suspend fun write(book: Book, id: String, modifiedAt: String, chapter: suspend (index: Int) -> Chapter): ByteArray {
         val zip = StoredZip()
@@ -24,6 +25,7 @@ object EpubWriter {
                 val type = bytes?.let(::pictureType)
                 pictures[path] = if (type == null) null else Picture("images/${pictures.size + 1}.${type.first}", type.second).also { zip.add("OEBPS/${it.name}", bytes) }
             }
+            if (zip.size > MAX_SIZE) throw BookFormatException("This book has too many pictures to save it as EPUB.")
             zip.add("OEBPS/${page(index)}", html(book, book.chapters[index].title, blocks.joinToString("\n") { element(it, pictures) }))
         }
         zip.add("OEBPS/nav.xhtml", html(book, "Contents", """<nav epub:type="toc">${contents(book.chapters)}</nav>"""))
@@ -132,6 +134,7 @@ $images
         }
     }
 
+    private const val MAX_SIZE = 64L * 1024 * 1024
     private const val CONTAINER = """<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
 <rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles>
@@ -144,6 +147,7 @@ private class StoredZip {
     private val content = Buffer()
     private val directory = Buffer()
     private var count = 0
+    val size: Long get() = content.size
 
     fun add(name: String, text: String) = add(name, text.encodeToByteArray())
 

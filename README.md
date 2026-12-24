@@ -21,6 +21,9 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 - Syntax colors, matching brackets, visible spaces and tabs
 - Macros, split view, compare two files, distraction-free view, HTML export
 - Ebooks: EPUB, PDF and Kindle books without copy protection (MOBI, AZW3), and any text file as a book, with chapters, bookmarks, progress and four page themes
+- In books: select text to copy it, highlight it in four colors, add a note, or read aloud from there
+- Fix or rewrite a paragraph of a book. The file stays as it is, the original text can be brought back, and the changed book can be saved as an EPUB copy
+- Search a whole book, see all highlights, notes and bookmarks in one list, and save them as a Markdown file
 - PDF files as text that fits the screen, or as the original pages with zoom
 - Read aloud: a selection, a document or a whole book, with the sentence highlighted, speed, skip and a sleep timer
 - Voices that sound like a person and work offline, the device's own voices, or your ElevenLabs voices
@@ -72,6 +75,9 @@ each file, which is how recent files work on Android and iOS.
 **Books.** A book is loaded one chapter at a time. A position is a chapter and a character in its text, so
 bookmarks and the narrator agree on it and it survives a new font size.
 
+Changed paragraphs are kept beside the book and put into a chapter when it loads. `Chapter.place` then finds every
+saved position again.
+
 **Reading aloud.** `Narrator` splits the text into sentences, prepares the next ones while one is heard, and sets
 the pauses. The natural voices are the [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) model, run on
 the device by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Users download it once, about 129 MB, under
@@ -97,6 +103,7 @@ Positions in a translated book are still those of the original, so bookmarks and
 - **A language:** add an entry to `Languages.all`, with a `LineLexer` if it needs one.
 - **An editing command:** add it to `EditorAction`, handle it in `EditorCommands`, and list it in `AppMenus`.
 - **An ebook format:** implement `BookFormat` in `feature/reader`, and list it in `AppPlatform.createStore`.
+- **An action for selected text in books:** add a `SelectionAction` to `selectionActions` in `SelectionMenu.kt`.
 - **A voice:** implement `SpeechProvider` in `feature/narrator`. An engine that returns
   sound instead of playing it implements `SpeechSynthesizer`, as `ElevenLabs` does. List it in the platform's
   `SpeechSupport`. `Narrator` handles play, pause, skip and speed for all of them.
