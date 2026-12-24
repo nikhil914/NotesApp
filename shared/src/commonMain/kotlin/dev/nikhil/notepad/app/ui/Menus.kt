@@ -274,6 +274,7 @@ internal class AppMenus(
             open("Line endings…", AppDialog.ChooseLineEnding),
             open("Keyboard shortcuts…", AppDialog.Shortcuts),
             open("Settings…", AppDialog.Settings, keys.command(",")),
+            open("About…", AppDialog.About),
         )
     }
 

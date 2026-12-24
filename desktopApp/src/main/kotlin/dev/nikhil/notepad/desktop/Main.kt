@@ -39,7 +39,7 @@ fun main(arguments: Array<String>) {
 
         val state by app.store.state.collectAsState()
         val tab = state.currentTab
-        val title = if (tab == null) "Notepad" else (if (tab.isModified) "*" else "") + tab.title + " - Notepad"
+        val title = if (tab == null) "NoteRead" else (if (tab.isModified) "*" else "") + tab.title + " - NoteRead"
         Window(onCloseRequest = app::quit, state = rememberWindowState(size = DpSize(1000.dp, 700.dp)), title = title) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(360, 320)

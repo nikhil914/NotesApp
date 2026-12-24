@@ -27,6 +27,8 @@ class AppPlatform(
     val exit: (() -> Unit)? = null,
     val speech: SpeechSupport = SpeechSupport(),
     val pdf: PdfEngine? = null,
+    /** Shown in "About". Null leaves it out. */
+    val version: String? = null,
 ) {
     /** New book formats go into the list here. */
     private fun bookFormats(): List<BookFormat> {

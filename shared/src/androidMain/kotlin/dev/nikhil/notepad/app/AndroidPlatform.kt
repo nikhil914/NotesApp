@@ -35,6 +35,7 @@ fun androidPlatform(context: Context): AppPlatform {
         share = { name, bytes -> shareText(app, name, bytes) },
         speech = androidSpeech(app),
         pdf = PdfiumEngine(),
+        version = app.packageManager.getPackageInfo(app.packageName, 0).versionName,
     )
 }
 

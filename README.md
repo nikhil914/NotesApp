@@ -1,4 +1,4 @@
-# Notepad
+# NoteRead
 
 A text editor for Android, iOS and desktop. It opens as simply as Windows Notepad and keeps the
 tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multiplatform.
@@ -93,6 +93,9 @@ its voices is chosen.
   sound instead of playing it implements `SpeechSynthesizer`, as `ElevenLabs` does. List it in the platform's
   `SpeechSupport`. `Narrator` handles play, pause, skip and speed for all of them.
 
-The app id is `dev.nikhil.notepad`. Change it in `androidApp/build.gradle.kts`,
-`iosApp/Configuration/Config.xcconfig` and `desktopApp/build.gradle.kts` before the first release if you
-want another one.
+## Release
+
+[docs/play-store-release.md](docs/play-store-release.md) describes the signing key, the release workflow and the
+store listing. The privacy policy is at https://nikhil914.github.io/noteread/privacy/.
+
+The app id is `dev.nikhil.notepad`. It can not change after the first release.
