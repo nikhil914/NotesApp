@@ -3,8 +3,6 @@ package dev.nikhil.notepad.app.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,10 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,29 +24,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -75,21 +79,17 @@ import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.app.SpeechSource
 import dev.nikhil.notepad.data.PageStyle
 import dev.nikhil.notepad.narrator.NarrationState
-import dev.nikhil.notepad.narrator.SpeechSegment
 import dev.nikhil.notepad.reader.Block
 import dev.nikhil.notepad.reader.Book
-import dev.nikhil.notepad.reader.Chapter
 import dev.nikhil.notepad.reader.ParagraphKind
 import dev.nikhil.notepad.reader.SpanKind
+import dev.nikhil.notepad.text.TextMatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** A book, one chapter at a time. */
@@ -98,14 +98,16 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
     Column(Modifier.fillMaxSize()) {
         ReaderBar(state, reader, isTouch, send)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (state.isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
         val source = state.speech.source as? SpeechSource.BookChapter
         val isRead = source?.bookId == reader.id && source.chapter == reader.chapterIndex
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(reader.id, reader.chapterIndex) {
+            // An edit gives a new chapter, whose paragraphs have to be measured again.
+            key(reader.id, reader.chapter) {
                 if (reader.asPages && reader.chapter.pages.isNotEmpty()) {
                     OriginalPages(reader, narration, isRead, state.dialog == null, send)
                 } else {
-                    ChapterPage(reader, state.settings.page, narration, isRead, state.dialog == null, send)
+                    ChapterPage(reader, state.settings.page, narration, isRead, state.speech.isAvailable, state.dialog == null, isTouch, send)
                 }
             }
         }
@@ -141,14 +143,25 @@ private fun ReaderBar(state: AppState, reader: ReaderState, isTouch: Boolean, se
             { send(ReaderIntent.ToggleBookmark) },
             size = size,
         )
-        if (reader.chapter.pages.isNotEmpty()) {
-            val label = if (reader.asPages) "Show as text" else "Show original pages"
-            ToolButton(if (reader.asPages) Icons.Paragraphs else Icons.Page, label, { send(ReaderIntent.ShowPages(!reader.asPages)) }, size = size)
+        ToolButton(Icons.Search, "Search the book", { send(AppIntent.ShowDialog(AppDialog.SearchBook)) }, size = size)
+        ToolButton(Icons.Contents, "Contents, bookmarks and highlights", { send(AppIntent.ShowDialog(AppDialog.BookContents)) }, size = size)
+        Box {
+            var isOpen by remember { mutableStateOf(false) }
+            ToolButton(Icons.More, "More", { isOpen = true }, size = size)
+            PagedMenu(isOpen, { isOpen = false }) { bookMenu(reader, send) }
         }
-        if (!reader.asPages) ToolButton(Icons.Letters, "Page look", { send(AppIntent.ShowDialog(AppDialog.PageLook)) }, size = size)
-        ToolButton(Icons.Contents, "Contents and bookmarks", { send(AppIntent.ShowDialog(AppDialog.BookContents)) }, size = size)
     }
 }
+
+private fun bookMenu(reader: ReaderState, send: (AppIntent) -> Unit): List<MenuEntry> = listOfNotNull(
+    if (reader.asPages) null else MenuEntry.Item("Page look…") { send(AppIntent.ShowDialog(AppDialog.PageLook)) },
+    if (reader.chapter.pages.isEmpty()) null else MenuEntry.Item(if (reader.asPages) "Show as text" else "Show original pages") {
+        send(ReaderIntent.ShowPages(!reader.asPages))
+    },
+    MenuEntry.Divider,
+    MenuEntry.Item("Save highlights and notes…", enabled = reader.highlights.isNotEmpty() || reader.bookmarks.isNotEmpty()) { send(ReaderIntent.ExportNotes) },
+    MenuEntry.Item("Save a copy as EPUB…") { send(ReaderIntent.ExportBook) },
+)
 
 @Composable
 private fun ProgressRow(reader: ReaderState, isTouch: Boolean, send: (AppIntent) -> Unit) {
@@ -176,67 +189,10 @@ private fun ProgressRow(reader: ReaderState, isTouch: Boolean, send: (AppIntent)
     }
 }
 
-/** Where things are on the page: turns positions in the text into scroll positions and back. */
-private class PageLayout(val chapter: Chapter, val list: LazyListState) {
-    val texts = mutableStateMapOf<Int, TextLayoutResult>()
-
-    /** Start of the first line on screen. */
-    fun topOffset(): Int {
-        val block = list.firstVisibleItemIndex
-        if (block > chapter.blocks.lastIndex) return chapter.plainText.length
-        val text = texts[block] ?: return chapter.starts[block]
-        val line = text.getLineForVerticalPosition(list.firstVisibleItemScrollOffset + 1f)
-        return chapter.starts[block] + text.getLineStart(line)
-    }
-
-    suspend fun scrollTo(offset: Int) {
-        val block = chapter.blockAt(offset)
-        list.scrollToItem(block)
-        lineTop(block, offset)?.let { list.scrollBy(it) }
-    }
-
-    /** Top of a line on screen, or null when it is not there. */
-    fun position(offset: Int): Float? {
-        val block = chapter.blockAt(offset)
-        val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == block } ?: return null
-        val text = texts[block] ?: return null
-        val top = item.offset + text.getLineTop(line(text, block, offset))
-        return top.takeIf { it >= -1f && it < list.layoutInfo.viewportEndOffset - BOTTOM_LINES * text.size.height / text.lineCount }
-    }
-
-    suspend fun follow(offset: Int) {
-        val block = chapter.blockAt(offset)
-        val room = list.layoutInfo.viewportEndOffset / 5f
-        val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == block }
-        val text = texts[block]
-        if (item != null && text != null) {
-            list.animateScrollBy(item.offset + text.getLineTop(line(text, block, offset)) - room)
-        } else {
-            list.scrollToItem(block)
-            lineTop(block, offset)?.let { list.scrollBy(it - room) }
-        }
-    }
-
-    private suspend fun lineTop(block: Int, offset: Int): Float? {
-        if (chapter.blocks.getOrNull(block)?.text.isNullOrEmpty() || chapter.blocks[block] is Block.Image) return null
-        val text = withTimeoutOrNull(LAYOUT_TIMEOUT_MILLIS) { snapshotFlow { texts[block] }.filterNotNull().first() } ?: return null
-        return text.getLineTop(line(text, block, offset))
-    }
-
-    private fun line(text: TextLayoutResult, block: Int, offset: Int): Int {
-        val length = text.layoutInput.text.length
-        return text.getLineForOffset((offset - chapter.starts[block]).coerceIn(0, maxOf(0, length - 1)))
-    }
-
-    private companion object {
-        const val BOTTOM_LINES = 1.5f
-        const val LAYOUT_TIMEOUT_MILLIS = 500L
-    }
-}
-
 @Composable
 private fun ChapterPage(
-    reader: ReaderState, style: PageStyle, narration: StateFlow<NarrationState>, isRead: Boolean, takesFocus: Boolean, send: (AppIntent) -> Unit,
+    reader: ReaderState, style: PageStyle, narration: StateFlow<NarrationState>, isRead: Boolean, canReadAloud: Boolean,
+    takesFocus: Boolean, isTouch: Boolean, send: (AppIntent) -> Unit,
 ) {
     val chapter = reader.chapter
     val list = rememberLazyListState(chapter.blockAt(reader.offset))
@@ -267,9 +223,39 @@ private fun ChapterPage(
     LaunchedEffect(takesFocus) { if (takesFocus) focus.requestFocus() }
     fun turnPage(direction: Int) = scope.launch { list.animateScrollBy(direction * list.layoutInfo.viewportSize.height * 0.9f) }
 
-    SelectionContainer(
+    val clipboard = rememberEditorClipboard()
+    fun copy() {
+        clipboard.copy(reader.selectedText)
+        send(ReaderIntent.Select(null))
+    }
+
+    val selection = remember(page) { PageSelection(page) { send(ReaderIntent.Select(it)) } }
+    ScrollWithSelection(selection, with(LocalDensity.current) { EDGE.toPx() })
+    val haptic = LocalHapticFeedback.current
+    val tap by rememberUpdatedState { at: Offset ->
+        when {
+            reader.selection != null -> send(ReaderIntent.Select(null))
+            else -> {
+                val marked = page.wordAt(at)?.let(reader::highlightsIn)?.firstOrNull()
+                if (marked != null) send(ReaderIntent.Select(TextMatch(marked.place.offset, marked.end))) else if (isRead) page.offsetAt(at)?.let { send(SpeechIntent.Seek(it)) }
+            }
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val highlights = reader.highlights.filter { it.place.chapter == reader.chapterIndex }.map { it to it.color.onPage() }
+    val selected = colors.primary.copy(alpha = SELECTION_ALPHA)
+
+    Box(
         Modifier.fillMaxSize().focusRequester(focus).onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            if (event.isCtrlPressed || event.isMetaPressed) {
+                when (event.key) {
+                    Key.C -> if (reader.selection != null) copy()
+                    Key.A -> send(ReaderIntent.Select(TextMatch(0, chapter.plainText.length)))
+                    else -> return@onKeyEvent false
+                }
+                return@onKeyEvent true
+            }
             when (event.key) {
                 Key.PageDown -> turnPage(1)
                 Key.PageUp -> turnPage(-1)
@@ -281,40 +267,68 @@ private fun ChapterPage(
             true
         }.focusable(),
     ) {
-        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val left = remember { floatArrayOf(0f) }
+        LazyColumn(
+            Modifier.fillMaxSize().onPlaced { left[0] = it.positionInRoot().x }.pointerInput(page) {
+                detectSelection(page, selection, haptic) {
+                    focus.requestFocus()
+                    tap(it)
+                }
+            },
+            list, contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             itemsIndexed(chapter.blocks) { index, block ->
                 Box(Modifier.widthIn(max = MAX_TEXT_WIDTH + style.margin.dp * 2).fillMaxWidth().padding(horizontal = style.margin.dp)) {
                     val start = chapter.starts[index]
-                    BlockView(
-                        reader.book, block, style,
-                        spoken = spoken?.within(start, start + block.text.length),
-                        onLayout = { page.texts[index] = it },
-                        onTap = if (isRead) ({ send(SpeechIntent.Seek(start + it)) }) else null,
+                    val end = start + block.text.length
+                    val marks = highlights.mapNotNull { (it, color) -> mark(it.place.offset, it.end, start, end, color, it.note.isNotEmpty()) } + listOfNotNull(
+                        spoken?.let { mark(it.start, it.end, start, end, colors.primaryContainer) },
+                        reader.selection?.let { mark(it.start, it.end, start, end, selected) },
                     )
+                    BlockView(reader.book, block, style, marks, onLayout = { page.texts[index] = it }, onPlaced = { page.lefts[index] = it - left[0] })
                 }
             }
             item { ChapterEnd(reader, send) }
         }
+        val range = reader.selection
+        if (range != null) {
+            if (isTouch) {
+                SelectionHandle(page, selection, range, isStart = true)
+                SelectionHandle(page, selection, range, isStart = false)
+            }
+            if (!selection.isMoving) SelectionMenu(page, range, reader, canReadAloud, ::copy, send)
+        }
     }
 }
 
-private fun SpeechSegment.within(from: Int, to: Int): IntRange? =
-    if (start < to && end > from) maxOf(start, from) - from until minOf(end, to) - from else null
+/** Color behind some characters of a block. */
+private data class Mark(val start: Int, val end: Int, val color: Color, val hasNote: Boolean)
+
+/** The part of a range in the chapter that falls into the block from [blockStart] to [blockEnd]. */
+private fun mark(start: Int, end: Int, blockStart: Int, blockEnd: Int, color: Color, hasNote: Boolean = false): Mark? =
+    if (start < blockEnd && end > blockStart) {
+        // The sign for a note stands once, beside the first line.
+        Mark(maxOf(start, blockStart) - blockStart, minOf(end, blockEnd) - blockStart, color, hasNote && start >= blockStart)
+    } else {
+        null
+    }
 
 @Composable
-private fun BlockView(book: Book, block: Block, style: PageStyle, spoken: IntRange?, onLayout: (TextLayoutResult) -> Unit, onTap: ((Int) -> Unit)?) {
+private fun BlockView(book: Book, block: Block, style: PageStyle, marks: List<Mark>, onLayout: (TextLayoutResult) -> Unit, onPlaced: (Float) -> Unit) {
     val body = TextStyle(
         color = MaterialTheme.colorScheme.onSurface,
         fontFamily = style.font.family,
         fontSize = style.fontSize.sp,
         lineHeight = (style.lineSpacing / 10f).em,
     )
+    // The user removed this paragraph.
+    if (block !is Block.Image && block != Block.Divider && block.text.isEmpty()) return
     val space = (style.fontSize * 0.8f).dp
     when (block) {
         is Block.Heading -> {
             val scale = HEADING_SCALES[(block.level - 1).coerceIn(HEADING_SCALES.indices)]
             val heading = body.copy(fontSize = body.fontSize * scale, fontWeight = FontWeight.Bold, lineHeight = 1.25.em)
-            PageText(AnnotatedString(block.text), heading, Modifier.padding(bottom = space * 1.4f).semantics { heading() }, spoken, onLayout, onTap)
+            PageText(AnnotatedString(block.text), heading, Modifier.padding(bottom = space * 1.4f).semantics { heading() }, marks, onLayout, onPlaced)
         }
         is Block.Paragraph -> {
             val text = remember(block) { styled(block) }
@@ -324,7 +338,7 @@ private fun BlockView(book: Book, block: Block, style: PageStyle, spoken: IntRan
                 else -> 0.dp
             }
             val face = if (block.kind == ParagraphKind.Preformatted) body.copy(fontFamily = FontFamily.Monospace, fontSize = body.fontSize * 0.85f) else body
-            PageText(text, face, Modifier.padding(start = indent, bottom = space), spoken, onLayout, onTap)
+            PageText(text, face, Modifier.padding(start = indent, bottom = space), marks, onLayout, onPlaced)
         }
         is Block.Image -> Picture(book, block, Modifier.padding(bottom = space))
         Block.Divider -> HorizontalDivider(Modifier.padding(horizontal = 48.dp, vertical = space), color = MaterialTheme.colorScheme.outline)
@@ -333,19 +347,22 @@ private fun BlockView(book: Book, block: Block, style: PageStyle, spoken: IntRan
 
 @Composable
 private fun PageText(
-    text: AnnotatedString, style: TextStyle, modifier: Modifier, spoken: IntRange?, onLayout: (TextLayoutResult) -> Unit, onTap: ((Int) -> Unit)?,
+    text: AnnotatedString, style: TextStyle, modifier: Modifier, marks: List<Mark>, onLayout: (TextLayoutResult) -> Unit, onPlaced: (Float) -> Unit,
 ) {
     val layout = remember { arrayOfNulls<TextLayoutResult>(1) }
-    val highlight = MaterialTheme.colorScheme.primaryContainer
-    val tap by rememberUpdatedState(onTap)
-    val gesture = if (onTap == null) Modifier else Modifier.pointerInput(Unit) {
-        detectTapGestures { position -> layout[0]?.let { tap?.invoke(it.getOffsetForPosition(position)) } }
-    }
+    val noteSign = MaterialTheme.colorScheme.primary
     Text(
         text,
-        modifier.fillMaxWidth().then(gesture).drawBehind {
+        modifier.fillMaxWidth().onPlaced { onPlaced(it.positionInRoot().x) }.drawBehind {
             val shown = layout[0] ?: return@drawBehind
-            if (spoken != null && spoken.last < shown.layoutInput.text.length) drawPath(shown.getPathForRange(spoken.first, spoken.last + 1), highlight)
+            for (mark in marks) {
+                if (mark.end > shown.layoutInput.text.length) continue
+                drawPath(shown.getPathForRange(mark.start, mark.end), mark.color)
+                if (mark.hasNote) {
+                    val line = shown.getLineForOffset(mark.start)
+                    drawCircle(noteSign, NOTE_SIGN.toPx(), Offset(-NOTE_SIGN.toPx() * 2, (shown.getLineTop(line) + shown.getLineBottom(line)) / 2))
+                }
+            }
         },
         style = style,
         color = Color.Unspecified,
@@ -404,5 +421,8 @@ internal fun ChapterEnd(reader: ReaderState, send: (AppIntent) -> Unit) {
 
 private val HEADING_SCALES = listOf(1.6f, 1.35f, 1.2f, 1.1f)
 private val MAX_TEXT_WIDTH = 680.dp
+private val EDGE = 48.dp
+private val NOTE_SIGN = 3.dp
+private const val SELECTION_ALPHA = 0.3f
 internal const val LINE_SCROLL = 80f
 internal const val SCROLL_REST_MILLIS = 250L

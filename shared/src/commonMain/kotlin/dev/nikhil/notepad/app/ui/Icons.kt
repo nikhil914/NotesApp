@@ -43,10 +43,11 @@ internal object Icons {
     val Timer = icon("Timer", "M12 6A7 7 0 1 1 12 20A7 7 0 1 1 12 6M12 9.5V13L14.5 14.5M9.5 3H14.5")
     val Bookmark = icon("Bookmark", "M7 4H17V20L12 16L7 20Z")
     val BookmarkSet = icon("BookmarkSet", "M7 4H17V20L12 16L7 20Z", isFilled = true)
+    val Copy = icon("Copy", "M9 8H20V21H9ZM5 16H4V3H15V4")
+    val Pen = icon("Pen", "M4 20L5 15L16 4L20 8L9 19ZM13.5 6.5L17.5 10.5")
+    val Note = icon("Note", "M4 5H20V16H13L8 20V16H4ZM8 9H16M8 12H13")
+    val More = icon("More", "M12 5H12.1M12 12H12.1M12 19H12.1")
     val Contents = icon("Contents", "M4 6H4.1M8 6H20M4 12H4.1M8 12H20M4 18H4.1M8 18H20")
-    val Page = icon("Page", "M6 3H14L19 8V21H6ZM14 3V8H19")
-    val Paragraphs = icon("Paragraphs", "M4 5H20M4 9H20M4 13H14M4 18H20")
-    val Letters = icon("Letters", "M3 18L8 6L13 18M4.8 14H11.2M20.5 12V18M20.5 15A2.8 3 0 1 1 14.9 15A2.8 3 0 1 1 20.5 15")
 
     private fun icon(name: String, path: String, autoMirror: Boolean = false, isFilled: Boolean = false): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).addPath(
