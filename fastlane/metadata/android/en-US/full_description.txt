@@ -1,0 +1,36 @@
+Open it and type. NoteRead starts as a plain page, and keeps the bigger tools in its menus until you want them.
+
+No ads. No account. No in-app purchases. The app sends nothing to its developer.
+
+WRITE
+• Several files open in tabs
+• Unsaved text and open tabs come back after you close the app
+• Line numbers, word wrap, zoom, three fonts, light and dark theme
+• Opens .txt files straight from your file manager
+• UTF-8, UTF-16 and older encodings, with Windows, Unix or Mac line endings
+
+EDIT LIKE A PRO
+• Find and replace, with whole words and regular expressions
+• Search across all open files
+• Several carets and column selection
+• Sort lines, remove duplicates, change case, move and join lines
+• Record a macro and play it again
+• Syntax colours and matching brackets for code
+• Split view, compare two files, export as HTML
+• Files up to 100 MB
+
+READ
+• Opens EPUB, PDF, MOBI and AZW3 books without copy protection, and any text file as a book
+• PDF as text that fits your screen, or as the original pages
+• Chapters, bookmarks, reading progress and four page themes
+
+LISTEN
+• Have a selection, a note or a whole book read aloud, with the sentence highlighted
+• Natural voices in 31 languages. Download them once (129 MB) and they work offline
+• Speed, skip and a sleep timer. Reading goes on with the screen off
+• Or use your phone's own voices, or your ElevenLabs voices with your own key
+
+PRIVATE
+Your files stay on your device, and the app only opens what you choose. It goes online only to download the voices, or to use ElevenLabs if you add your key.
+
+Scanned PDFs can be viewed but not read aloud. Books with copy protection and PDFs with a password do not open.

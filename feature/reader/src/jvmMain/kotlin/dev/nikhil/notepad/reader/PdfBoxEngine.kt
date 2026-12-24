@@ -22,6 +22,12 @@ class PdfBoxEngine : PdfEngine {
     /** Damaged fonts are common in PDF files, and the library reports each one. */
     private val log = Logger.getLogger("org.apache.pdfbox").apply { level = Level.SEVERE }
 
+    init {
+        // PDFBox lists the installed fonts once, for files that do not embed theirs. Reading every font in full
+        // for a checksum takes over a minute on Windows; the modification time is enough to notice a change.
+        System.setProperty("pdfbox.fontcache.skipchecksums", "true")
+    }
+
     override fun open(path: Path): PdfFile = try {
         PdfBoxFile(Loader.loadPDF(path.toFile()))
     } catch (error: InvalidPasswordException) {
