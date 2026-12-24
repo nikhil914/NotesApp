@@ -97,6 +97,9 @@ sealed interface AppDialog {
     data object Voices : AppDialog
     data object BookContents : AppDialog
     data object PageLook : AppDialog
+    data object SearchBook : AppDialog
+    data object BookNote : AppDialog
+    data class EditParagraph(val block: Int) : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
     data class UnsavedChanges(val tabId: String, val title: String) : AppDialog
