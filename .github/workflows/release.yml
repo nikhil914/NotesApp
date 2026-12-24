@@ -255,7 +255,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJson: ${{ steps.gcp.outputs.credentials_file_path }}
-          packageName: dev.nikhil.notepad
+          packageName: com.redbrickdev.NoteRead
           releaseFiles: files/noteread-${{ needs.version.outputs.tag }}.aab
           releaseName: ${{ needs.version.outputs.name }}
           track: internal

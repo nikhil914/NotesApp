@@ -119,4 +119,4 @@ Positions in a translated book are still those of the original, so bookmarks and
 [docs/play-store-release.md](docs/play-store-release.md) describes the signing key, the release workflow and the
 store listing. The privacy policy is at https://nikhil914.github.io/noteread/privacy/.
 
-The app id is `dev.nikhil.notepad`. It can not change after the first release.
+The Android app id is `com.redbrickdev.NoteRead`. It can not change after the first release.

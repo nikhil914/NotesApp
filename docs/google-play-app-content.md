@@ -1,6 +1,6 @@
 # Google Play: App content answers
 
-For version 1.1.0 (versionCode 2). Each answer names the file or library that proves it. The forms are under
+For version 1.1.1 (versionCode 3). Each answer names the file or library that proves it. The forms are under
 Play Console > Policy and programs > App content. Google can reword a form; then the reason column still holds.
 
 ## Data safety

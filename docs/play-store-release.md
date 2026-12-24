@@ -12,7 +12,7 @@ run the workflow on the tag: Actions > Release > Run workflow > choose the tag, 
 | | |
 |---|---|
 | Name | NoteRead on the phone, "NoteRead: Notepad & Ebooks" in the store |
-| Package name | `dev.nikhil.notepad` (permanent once uploaded) |
+| Package name | `com.redbrickdev.NoteRead` (permanent once uploaded) |
 | Version | `versionCode` / `versionName` in `androidApp/build.gradle.kts` |
 | Target SDK | 37 (new apps need 36 since 31 August 2026) |
 | Min SDK | 24 (Android 7.0) |
