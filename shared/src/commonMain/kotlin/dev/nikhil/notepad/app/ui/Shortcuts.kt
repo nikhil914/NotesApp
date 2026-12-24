@@ -45,6 +45,7 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
 /** What the system's back gesture closes, or null when it should leave the app. */
 fun backIntent(state: AppState): AppIntent? = when {
     state.dialog is AppDialog.Comparison -> AppIntent.CloseDialog
+    state.reader?.selection != null -> ReaderIntent.Select(null)
     state.reader != null -> ReaderIntent.CloseBook
     state.find.isOpen -> AppIntent.CloseFind
     state.distractionFree -> AppIntent.ToggleDistractionFree
@@ -57,6 +58,7 @@ private fun readerShortcut(key: Key, command: Boolean, state: AppState): AppInte
     command -> when (key) {
         Key.O -> AppIntent.OpenFiles
         Key.B -> ReaderIntent.ToggleBookmark
+        Key.F -> AppIntent.ShowDialog(AppDialog.SearchBook)
         Key.W, Key.F4 -> ReaderIntent.CloseBook
         Key.Equals, Key.Plus, Key.NumPadAdd -> pageZoom(1)
         Key.Minus, Key.NumPadSubtract -> pageZoom(-1)
@@ -135,6 +137,7 @@ internal fun shortcutGroups(usesCommandKey: Boolean): List<Pair<String, List<Pai
             "Read aloud, pause" to "F9",
             "Previous or next chapter" to "Left, Right",
             "Bookmark in a book" to "$command+B",
+            "Search the book" to "$command+F",
             "Close the book" to "Esc",
         ),
         "View" to listOf(

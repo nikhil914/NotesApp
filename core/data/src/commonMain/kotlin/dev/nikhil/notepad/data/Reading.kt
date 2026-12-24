@@ -38,6 +38,31 @@ data class BookPlace(val chapter: Int = 0, val offset: Int = 0) : Comparable<Boo
 @Serializable
 data class BookBookmark(val place: BookPlace, val preview: String = "")
 
+enum class HighlightColor { Yellow, Green, Blue, Pink }
+
+/**
+ * Marked words, with the user's own [note] or without one.
+ *
+ * @property end where the words end, in the same chapter as [place].
+ */
+@Serializable
+data class BookHighlight(
+    val place: BookPlace,
+    val end: Int,
+    val color: HighlightColor = HighlightColor.Yellow,
+    val text: String = "",
+    val note: String = "",
+)
+
+/**
+ * A paragraph the user rewrote. The file of the book never changes.
+ *
+ * @property block number of the paragraph in the chapter.
+ * @property original what the book says there, to find the paragraph again and to bring it back.
+ */
+@Serializable
+data class BookEdit(val chapter: Int, val block: Int, val original: String, val text: String)
+
 /** What the app remembers about a book. The book itself stays where the user keeps it. */
 @Serializable
 data class SavedBook(
@@ -47,6 +72,8 @@ data class SavedBook(
     val bookmarks: List<BookBookmark> = emptyList(),
     /** Whether the original pages were shown. Null until the user chooses. */
     val asPages: Boolean? = null,
+    val highlights: List<BookHighlight> = emptyList(),
+    val edits: List<BookEdit> = emptyList(),
 )
 
 /** One short secret, such as a key for an online service. Keep [path] out of backups. */

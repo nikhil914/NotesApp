@@ -98,6 +98,9 @@ sealed interface AppDialog {
     data object Translate : AppDialog
     data object BookContents : AppDialog
     data object PageLook : AppDialog
+    data object SearchBook : AppDialog
+    data object BookNote : AppDialog
+    data class EditParagraph(val block: Int) : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
     data object About : AppDialog
