@@ -1,0 +1,16 @@
+-rw-r--r-- 1 runner runner 98301533 Dec 24 08:37 /tmp/r.apk
+    10096  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
+ 22249560  1981-01-01 01:01   lib/arm64-v8a/libonnxruntime.so
+  4738808  1981-01-01 01:01   lib/arm64-v8a/libpdfium.so
+   441096  1981-01-01 01:01   lib/arm64-v8a/libpdfiumandroid.so
+  6957408  1981-01-01 01:01   lib/arm64-v8a/libsherpa-onnx-jni.so
+     7252  1981-01-01 01:01   lib/armeabi-v7a/libandroidx.graphics.path.so
+ 15359592  1981-01-01 01:01   lib/armeabi-v7a/libonnxruntime.so
+  3123256  1981-01-01 01:01   lib/armeabi-v7a/libpdfium.so
+   276260  1981-01-01 01:01   lib/armeabi-v7a/libpdfiumandroid.so
+  4966292  1981-01-01 01:01   lib/armeabi-v7a/libsherpa-onnx-jni.so
+    10760  1981-01-01 01:01   lib/x86_64/libandroidx.graphics.path.so
+ 25581120  1981-01-01 01:01   lib/x86_64/libonnxruntime.so
+  4372592  1981-01-01 01:01   lib/x86_64/libpdfium.so
+   429416  1981-01-01 01:01   lib/x86_64/libpdfiumandroid.so
+  7548728  1981-01-01 01:01   lib/x86_64/libsherpa-onnx-jni.so

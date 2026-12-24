@@ -1,0 +1,150 @@
+> Task :feature:narrator:mergeAndroidMainGeneratedProguardFiles
+> Task :feature:narrator:exportAndroidMainConsumerProguardFiles
+> Task :androidApp:checkReleaseDuplicateClasses
+> Task :androidApp:generateReleaseResources FROM-CACHE
+> Task :androidApp:packageReleaseResources
+> Task :androidApp:mergeReleaseNativeLibs
+> Task :editor:generateAndroidMainEmptyResourceFiles
+> Task :shared:generateAndroidMainEmptyResourceFiles
+> Task :feature:narrator:generateAndroidMainEmptyResourceFiles
+> Task :feature:reader:generateAndroidMainEmptyResourceFiles
+> Task :androidApp:processReleaseNavigationResources FROM-CACHE
+
+> Task :androidApp:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libonnxruntime.so, libpdfium.so, libpdfiumandroid.so, libsherpa-onnx-jni.so. Run with --info option to learn more.
+
+> Task :androidApp:parseReleaseLocalResources FROM-CACHE
+> Task :androidApp:generateReleaseRFile FROM-CACHE
+> Task :androidApp:javaPreCompileRelease FROM-CACHE
+> Task :editor:prepareAndroidMainArtProfile
+> Task :shared:prepareAndroidMainArtProfile
+> Task :androidApp:extractReleaseNativeSymbolTables
+> Task :feature:narrator:prepareAndroidMainArtProfile
+> Task :androidApp:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :feature:reader:prepareAndroidMainArtProfile
+> Task :editor:writeAndroidMainAarMetadata
+> Task :shared:writeAndroidMainAarMetadata
+> Task :feature:narrator:writeAndroidMainAarMetadata
+> Task :feature:reader:writeAndroidMainAarMetadata
+> Task :androidApp:mergeReleaseArtProfile
+> Task :androidApp:mapReleaseSourceSetPaths
+> Task :androidApp:compileReleaseNavigationResources FROM-CACHE
+> Task :androidApp:checkReleaseAarMetadata
+> Task :androidApp:createReleaseCompatibleScreenManifests
+> Task :androidApp:extractDeepLinksRelease FROM-CACHE
+> Task :editor:processAndroidMainManifest FROM-CACHE
+> Task :shared:processAndroidMainManifest FROM-CACHE
+> Task :feature:narrator:processAndroidMainManifest FROM-CACHE
+> Task :feature:reader:processAndroidMainManifest FROM-CACHE
+> Task :androidApp:processReleaseMainManifest
+> Task :androidApp:processReleaseManifest
+> Task :androidApp:processReleaseManifestForPackage
+> Task :editor:bundleAndroidMainClassesToRuntimeJar
+> Task :feature:narrator:bundleAndroidMainClassesToRuntimeJar
+> Task :androidApp:extractProguardFiles
+> Task :editor:processAndroidMainJavaRes
+> Task :feature:narrator:processAndroidMainJavaRes
+> Task :androidApp:mergeReleaseStartupProfile
+> Task :androidApp:generateReleaseAssets UP-TO-DATE
+> Task :androidApp:mergeReleaseAssets
+> Task :androidApp:compressReleaseAssets
+> Task :androidApp:extractReleaseVersionControlInfo
+> Task :editor:createFullJarAndroidMain
+> Task :editor:prepareLintJarForPublish
+> Task :shared:prepareLintJarForPublish
+> Task :feature:narrator:createFullJarAndroidMain
+> Task :feature:narrator:prepareLintJarForPublish
+> Task :feature:reader:prepareLintJarForPublish
+> Task :shared:checkAndroidMainAarMetadata
+> Task :androidApp:mergeReleaseResources
+> Task :editor:checkAndroidMainAarMetadata
+> Task :androidApp:processReleaseResources
+> Task :editor:mergeAndroidMainJavaResource
+> Task :feature:narrator:checkAndroidMainAarMetadata
+> Task :feature:narrator:extractAndroidMainAnnotations
+> Task :editor:extractAndroidMainAnnotations
+> Task :feature:narrator:mergeAndroidMainJavaResource
+> Task :editor:syncAndroidMainLibJars
+> Task :editor:bundleAndroidMainLocalLintAar
+> Task :feature:reader:checkAndroidMainAarMetadata
+> Task :feature:narrator:syncAndroidMainLibJars
+> Task :feature:narrator:bundleAndroidMainLocalLintAar
+> Task :feature:reader:extractAndroidMainAnnotations
+> Task :androidApp:writeReleaseAppMetadata
+> Task :androidApp:writeReleaseSigningConfigVersions
+> Task :androidApp:collectReleaseDependencies
+> Task :androidApp:sdkReleaseDependencyData
+> Task :feature:reader:compileKotlinJvm
+w: file:///home/runner/work/NotesApp/NotesApp/feature/reader/src/javaMain/kotlin/dev/nikhil/notepad/reader/UrlWebSource.kt:18:17 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/NotesApp/NotesApp/feature/reader/src/javaMain/kotlin/dev/nikhil/notepad/reader/UrlWebSource.kt:32:34 'constructor(p0: URL!, p1: String!): URL' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/NotesApp/NotesApp/feature/reader/src/javaMain/kotlin/dev/nikhil/notepad/reader/UrlWebSource.kt:32:38 'constructor(p0: String!): URL' is deprecated. Deprecated in Java.
+
+> Task :feature:reader:compileAndroidMain
+> Task :feature:reader:mergeAndroidMainGeneratedProguardFiles
+> Task :feature:reader:compileJvmMainJava NO-SOURCE
+> Task :feature:reader:jvmMainClasses
+> Task :feature:reader:exportAndroidMainConsumerProguardFiles
+> Task :feature:reader:bundleAndroidMainClassesToRuntimeJar
+> Task :feature:reader:processAndroidMainJavaRes
+> Task :feature:reader:bundleAndroidMainClassesToCompileJar
+> Task :feature:reader:createFullJarAndroidMain
+> Task :feature:reader:mergeAndroidMainJavaResource
+> Task :feature:reader:jvmJar
+> Task :feature:reader:syncAndroidMainLibJars
+> Task :shared:extractAndroidMainAnnotations
+> Task :feature:reader:bundleAndroidMainLocalLintAar
+> Task :feature:reader:compileTestKotlinJvm
+> Task :feature:reader:compileJvmTestJava NO-SOURCE
+> Task :feature:reader:jvmTestClasses
+> Task :feature:reader:jvmTest
+> Task :shared:compileAndroidMain
+> Task :shared:compileKotlinJvm
+> Task :shared:compileJvmMainJava NO-SOURCE
+> Task :shared:jvmMainClasses
+> Task :shared:mergeAndroidMainGeneratedProguardFiles
+> Task :shared:exportAndroidMainConsumerProguardFiles
+> Task :shared:processAndroidMainJavaRes
+> Task :shared:bundleAndroidMainClassesToCompileJar
+> Task :shared:bundleAndroidMainClassesToRuntimeJar
+> Task :shared:mergeAndroidMainJavaResource
+> Task :shared:createFullJarAndroidMain
+> Task :shared:jvmJar
+> Task :shared:syncAndroidMainLibJars
+> Task :shared:bundleAndroidMainLocalLintAar
+> Task :androidApp:compileReleaseKotlin
+> Task :androidApp:compileReleaseJavaWithJavac NO-SOURCE
+> Task :androidApp:mergeReleaseGeneratedProguardFiles
+> Task :androidApp:processReleaseJavaRes
+> Task :shared:compileTestKotlinJvm
+> Task :shared:compileJvmTestJava NO-SOURCE
+> Task :shared:jvmTestClasses
+> Task :androidApp:mergeReleaseJavaResource
+> Task :androidApp:expandReleaseArtProfileWildcards
+> Task :shared:jvmTest
+> Task :androidApp:produceReleaseComposeMapping
+> Task :androidApp:reportReleaseComposeMappingErrors
+> Task :androidApp:generateReleaseLintVitalReportModel
+> Task :androidApp:lintVitalAnalyzeRelease
+> Task :androidApp:lintVitalReportRelease
+> Task :androidApp:lintVitalRelease
+> Task :androidApp:minifyReleaseWithR8
+> Task :androidApp:convertShrunkResourcesToBinaryRelease
+> Task :androidApp:optimizeReleaseResources
+> Task :androidApp:mergeReleaseComposeMapping
+> Task :androidApp:compileReleaseArtProfile
+> Task :androidApp:packageRelease
+> Task :androidApp:assembleRelease
+> Task :androidApp:createReleaseApkListingFileRedirect
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798101192873.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/NotesApp/NotesApp/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 3m 21s
+167 actionable tasks: 142 executed, 25 from cache
+Configuration cache entry stored.
