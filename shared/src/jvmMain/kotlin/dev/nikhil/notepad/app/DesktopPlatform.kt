@@ -58,5 +58,6 @@ private fun dataFolder(isMac: Boolean, isWindows: Boolean): File {
         isWindows -> System.getenv("LOCALAPPDATA") ?: "$home/AppData/Local"
         else -> System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotEmpty() } ?: "$home/.local/share"
     }
-    return File(base, "Notepad KMP")
+    // The Windows installer puts the program itself into "NoteRead" in the same place.
+    return File(base, if (isWindows) "NoteRead Data" else "NoteRead")
 }
