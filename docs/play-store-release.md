@@ -80,7 +80,7 @@ which sends that text to ElevenLabs.
 
 The user starts this by entering a key and choosing a voice, which is why it is not listed as sharing.
 
-**Foreground service.** The form appears once a bundle is uploaded. Type: media playback.
+**Foreground service.** The form appears once a bundle is uploaded. Type: media playback. Use case: Media Playback.
 
 - Description: "Reads the user's own note or ebook aloud. The user starts it with Read aloud. It goes on with the
   screen off or in another app, with pause, skip and stop in the notification, and ends when the user stops it
