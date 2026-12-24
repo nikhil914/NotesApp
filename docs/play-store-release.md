@@ -10,7 +10,7 @@ Google Play's internal testing track once that is set up.
 |---|---|
 | Package name | `dev.nikhil.notepad` (permanent once uploaded) |
 | Version | `versionCode` / `versionName` in `androidApp/build.gradle.kts` |
-| Target SDK | 37 |
+| Target SDK | 37 (new apps need 36 since 31 August 2026) |
 | Min SDK | 24 (Android 7.0) |
 | Permissions | internet, foreground service (media playback), wake lock |
 | Privacy policy URL | https://nikhil914.github.io/notepad/privacy/ (source: the nikhil914.github.io repository) |
@@ -62,7 +62,8 @@ Cloud setup: project `micromind-516917` (number `874414672628`), pool `github`, 
 
 Without the first two the workflow skips Google Play. Also needed:
 
-- Create the app in Play Console and upload the first bundle by hand. It is on the GitHub release.
+- Create the app in Play Console. This registers the package name to the account, so it also shows at once if
+  someone else has it. Then upload the first bundle by hand. It is on the GitHub release.
 - Users and permissions > the service account > App permissions: Notepad, "Release apps to testing tracks".
 - A personal developer account made after 13 November 2023 needs a closed test with 12 testers for 14 days
   before production.
@@ -77,10 +78,30 @@ which sends that text to ElevenLabs.
 - Encrypted in transit: **Yes**
 - Way to ask for deletion: **No** (the developer holds nothing)
 
-**Foreground service.** Type media playback. The app reads a book or note aloud, and the sound goes on with the
-screen off, with controls in the notification. The user starts and stops it. Play asks for a link to a short video of this.
+The user starts this by entering a key and choosing a voice, which is why it is not listed as sharing.
+
+**Foreground service.** The form appears once a bundle is uploaded. Type: media playback.
+
+- Description: "Reads the user's own note or ebook aloud. The user starts it with Read aloud. It goes on with the
+  screen off or in another app, with pause, skip and stop in the notification, and ends when the user stops it
+  or the text ends."
+- If it is deferred or interrupted: "Reading does not start when the user asks for it, or stops in the middle of a sentence."
+- Video: a link to a short recording that starts reading, leaves the app and uses the notification.
 
 **Content rating.** Category: all other app types. Every question: **No**.
 
 **Other declarations.** Ads: no. App access: everything works without an account. Target audience: 13 and older.
-News, government, financial, health: no. Category: Productivity.
+News, government, financial, health: no. Advertising ID: not used. Category: Productivity. A contact email is
+required and shown publicly.
+
+## Store images
+
+All are PNG without transparency, except the icon, which has to be 32-bit.
+
+| Image | Size |
+|---|---|
+| Icon | 512 x 512 |
+| Feature graphic | 1024 x 500 |
+| Phone screenshots (8) | 1080 x 1920 |
+
+Tablet screenshots are optional.
