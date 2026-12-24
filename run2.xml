@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="PdfFormatTest[jvm]" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-24T08:44:21.041Z" hostname="runnervm8z2it" time="1.097">
+  <properties/>
+  <testcase name="theOpenFileCanBeReadAgain[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.529"/>
+  <testcase name="aPasswordIsExplained[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.028"/>
+  <testcase name="longFilesWithoutAnOutlineAreCutIntoParts[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.033"/>
+  <testcase name="chaptersComeFromTheOutline[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.098"/>
+  <testcase name="pagesCanBeShownAsTheyAre[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.39"/>
+  <testcase name="damagedFilesAreReported[jvm]" classname="dev.nikhil.notepad.reader.PdfFormatTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

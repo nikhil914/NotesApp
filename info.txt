@@ -1,0 +1,3 @@
+NoteRead-1.1.0.msi 87119302
+install D:\a\NotesApp\NotesApp\old.msi exit 0: NoteRead 1.0.0
+install D:\a\NotesApp\NotesApp\desktopApp\build\compose\binaries\main\msi\NoteRead-1.1.0.msi exit 0: NoteRead 1.1.0
