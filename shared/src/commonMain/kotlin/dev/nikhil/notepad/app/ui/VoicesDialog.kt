@@ -123,7 +123,7 @@ private fun OnlineKey(speech: SpeechState, send: (AppIntent) -> Unit) {
         TextButton({ send(SpeechIntent.SetOnlineKey(null)) }, Modifier.padding(horizontal = 12.dp)) { Text("Remove the key") }
         return
     }
-    Hint("Optional. Enter your own key to use your ElevenLabs voices. The text you listen to is sent to ElevenLabs, which charges your account for it.")
+    Hint("Optional, for people with an ElevenLabs account. If you save your key and choose one of these voices, the text you listen to is sent to ElevenLabs, an online AI voice service, and is charged to your account. Save only if you agree to that. You can remove the key at any time.")
     val save = {
         send(SpeechIntent.SetOnlineKey(key))
         key = ""
