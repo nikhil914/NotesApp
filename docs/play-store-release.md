@@ -8,7 +8,7 @@ Google Play's internal testing track once that is set up.
 
 | | |
 |---|---|
-| Name | NoteRead on the phone, "NoteRead: Notepad & Read" in the store |
+| Name | NoteRead on the phone, "NoteRead: Notepad & Ebooks" in the store |
 | Package name | `dev.nikhil.notepad` (permanent once uploaded) |
 | Version | `versionCode` / `versionName` in `androidApp/build.gradle.kts` |
 | Target SDK | 37 (new apps need 36 since 31 August 2026) |
