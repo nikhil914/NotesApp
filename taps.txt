@@ -1,0 +1,23 @@
+Player.kt id 1000000018
+Trip.txt id 1000000017
+Player.kt id 1000000018
+Find -> 1006 297
+File -> 78 297
+Open web page -> 247 462
+Cancel -> 617 1186
+moby.azw3 id 1000000016
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Highlight yellow -> 143 876
+Highlight blue -> 414 614
+Note -> 451 730
+Save -> 815 890
+Contents, bookmarks -> 890 171
+Highlights -> 687 382
+Close -> 839 1338
+Read aloud -> 542 171
+Download -> 398 695
