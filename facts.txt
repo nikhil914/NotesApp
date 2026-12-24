@@ -1,0 +1,13 @@
+versionCode="3"
+versionName="1.1.1"
+package="com.redbrickdev.NoteRead"
+targetSdkVersion="37"
+uses-permission android:name="android.permission.INTERNET"/
+uses-permission android:name="android.permission.FOREGROUND_SERVICE"/
+uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/
+uses-permission android:name="android.permission.WAKE_LOCK"/
+uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/
+uses-permission android:name="com.redbrickdev.NoteRead.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/
+authorities="com.redbrickdev.NoteRead.files"
+authorities="com.redbrickdev.NoteRead.FileKitFileProvider"
+authorities="com.redbrickdev.NoteRead.androidx-startup"
