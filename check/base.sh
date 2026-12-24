@@ -3,7 +3,7 @@ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sud
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
 export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
-IMAGE=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[567](\.[0-9]+)?;google_apis(_ps16k)?;x86_64" | sort -uV | tail -1); echo "$IMAGE" > shots/image.txt
+[ -n "$IMAGE" ] || IMAGE=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[567](\.[0-9]+)?;google_apis(_ps16k)?;x86_64" | sort -uV | tail -1); echo "$IMAGE" > shots/image.txt
 yes | sdkmanager "emulator" "platform-tools" "$IMAGE" > /dev/null
 echo no | avdmanager create avd -n t -k "$IMAGE" -d pixel_6 --force
 (emulator -avd t -memory 4096 -cores 4 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > shots/emu.log 2>&1 &)
