@@ -102,6 +102,8 @@ sealed interface AppDialog {
     data object PageLook : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
+    data object About : AppDialog
+    data object Licences : AppDialog
     data class UnsavedChanges(val tabId: String, val title: String) : AppDialog
     data class FileChangedOnDisk(val tabId: String, val title: String) : AppDialog
     data class CharactersLost(val tabId: String, val encoding: TextEncoding, val count: Int, val saveAs: Boolean) : AppDialog

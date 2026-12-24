@@ -32,6 +32,8 @@ class AppPlatform(
     val web: WebSource? = null,
     /** Holds the books made from web pages. */
     val webFolder: Path = dataDirectory / "web-books",
+    /** Shown in "About". Null leaves it out. */
+    val version: String? = null,
 ) {
     /** New book formats go into the list here. */
     private fun bookFormats(): List<BookFormat> {

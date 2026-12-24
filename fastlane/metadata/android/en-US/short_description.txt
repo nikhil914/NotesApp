@@ -1,0 +1,1 @@
+A simple notepad with tabs and power tools. Reads ebooks aloud. No ads.
