@@ -4,7 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -105,7 +105,7 @@ private fun MenuRow(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
             .fillMaxWidth()
             .clickable(enabled, onClick = onClick)
             .widthIn(min = 200.dp)
-            .height(LocalMenuRowHeight.current)
+            .heightIn(min = LocalMenuRowHeight.current)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -114,7 +114,7 @@ private fun MenuRow(onClick: () -> Unit, modifier: Modifier = Modifier, enabled:
 
 @Composable
 private fun RowScope.MenuLabel(text: String) =
-    Text(text, Modifier.weight(1f).padding(end = 24.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+    Text(text, Modifier.weight(1f).padding(end = 24.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
 
 /** Writes shortcuts the way the platform does, and leaves them out on touch devices. */
 internal class ShortcutLabels(private val usesCommandKey: Boolean, private val hidden: Boolean) {
