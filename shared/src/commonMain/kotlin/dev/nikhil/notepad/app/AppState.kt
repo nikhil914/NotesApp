@@ -88,6 +88,9 @@ data class FoundLine(val tabId: String, val tabTitle: String, val line: Int, val
 sealed interface AppDialog {
     data object Settings : AppDialog
     data object RecentFiles : AppDialog
+
+    /** @property error why the last try failed. */
+    data class OpenWebPage(val address: String = "", val isLoading: Boolean = false, val error: String? = null) : AppDialog
     data object GoToLine : AppDialog
     data object SearchOpenFiles : AppDialog
     data object ChooseLanguage : AppDialog
@@ -95,8 +98,12 @@ sealed interface AppDialog {
     data object ChooseEncoding : AppDialog
     data object ChooseCompare : AppDialog
     data object Voices : AppDialog
+    data object Translate : AppDialog
     data object BookContents : AppDialog
     data object PageLook : AppDialog
+    data object SearchBook : AppDialog
+    data object BookNote : AppDialog
+    data class EditParagraph(val block: Int) : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
     data object About : AppDialog
@@ -130,6 +137,7 @@ data class AppState(
     /** The open book, which covers the editor. */
     val reader: ReaderState? = null,
     val speech: SpeechState = SpeechState(),
+    val translation: TranslationState = TranslationState(),
 ) {
     val isSplit: Boolean get() = secondTabId != null
 
@@ -145,6 +153,12 @@ sealed interface AppIntent {
     data object NewTab : AppIntent
     data object OpenFiles : AppIntent
     data class OpenFile(val file: FileRef) : AppIntent
+
+    /** Opens a web page, or a book file on the web, as a book. */
+    data class OpenWebPage(val address: String) : AppIntent
+
+    /** Text from another app: a link opens as a book, and anything else in a new tab. */
+    data class OpenSharedText(val text: String) : AppIntent
     data object Save : AppIntent
     data object SaveAs : AppIntent
     data object SaveAll : AppIntent

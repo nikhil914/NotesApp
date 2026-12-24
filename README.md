@@ -21,9 +21,14 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 - Syntax colors, matching brackets, visible spaces and tabs
 - Macros, split view, compare two files, distraction-free view, HTML export
 - Ebooks: EPUB, PDF and Kindle books without copy protection (MOBI, AZW3), and any text file as a book, with chapters, bookmarks, progress and four page themes
+- In books: select text to copy it, highlight it in four colors, add a note, or read aloud from there
+- Fix or rewrite a paragraph of a book. The file stays as it is, the original text can be brought back, and the changed book can be saved as an EPUB copy
+- Search a whole book, see all highlights, notes and bookmarks in one list, and save them as a Markdown file
+- Web pages as books: paste a link, or use Share in the browser on Android. Ads, menus and comments are left out, and the page stays readable offline
 - PDF files as text that fits the screen, or as the original pages with zoom
 - Read aloud: a selection, a document or a whole book, with the sentence highlighted, speed, skip and a sleep timer
 - Voices that sound like a person and work offline, the device's own voices, or your ElevenLabs voices
+- Translate (Android): a selection, a document or a whole book between 59 languages, on the device. Google Translate makes the translations, through ML Kit
 - Files up to 100 MB. Highlighting turns off above 10 million characters.
 
 ## Run it
@@ -46,8 +51,9 @@ You need JDK 17 or newer and Android Studio with API 37. iOS also needs a Mac wi
 | `core/data` | Settings, session, backups, recent files and macros as JSON files |
 | `editor` | The Compose editor view. It draws only the lines on screen. |
 | `shared` | App state and screens |
-| `feature/reader` | Turns EPUB, PDF, Kindle and text files into chapters of plain text with styles |
+| `feature/reader` | Turns EPUB, PDF, Kindle and text files, and web pages, into chapters of plain text with styles |
 | `feature/narrator` | Reads a text aloud sentence by sentence, with the voices of each platform |
+| `feature/translate` | Translates text line by line, with the engine of each platform |
 | `androidApp`, `desktopApp`, `iosApp` | Thin hosts for each platform |
 
 `core` and `feature` know nothing about Compose. `editor` depends on `core/text`, and `shared` on all of them.
@@ -70,6 +76,13 @@ each file, which is how recent files work on Android and iOS.
 **Books.** A book is loaded one chapter at a time. A position is a chapter and a character in its text, so
 bookmarks and the narrator agree on it and it survives a new font size.
 
+Changed paragraphs are kept beside the book and put into a chapter when it loads. `Chapter.place` then finds every
+saved position again.
+
+**Web pages.** `WebBooks` turns a page into an EPUB file with its text and pictures, so everything that works with a
+book works with it. `ArticleFinder` finds the main text the way the reading views of browsers do. Pages that build
+their text with scripts or need an account can not be read, and only encrypted connections are used.
+
 **Reading aloud.** `Narrator` splits the text into sentences, prepares the next ones while one is heard, and sets
 the pauses. The natural voices are the [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) model, run on
 the device by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Users download it once, about 129 MB, under
@@ -84,14 +97,22 @@ its own OpenRAIL-M licence. On Android `NarrationService` keeps the sound going 
 An ElevenLabs key is stored on the device only, and left out of backups. Text goes to ElevenLabs only while one of
 its voices is chosen.
 
+**Translating.** `LineTranslator` hands sentences to a `TranslationEngine` and keeps blank lines, indents and bullets.
+On Android the engine is Google's [ML Kit](https://developers.google.com/ml-kit/language/translation), which loads about
+30 MB for each language and then works offline. Texts stay on the device, but ML Kit sends usage figures to Google. It is
+started by the first translation, not with the app. Desktop and iOS have no engine yet, so they do not offer translation.
+Positions in a translated book are still those of the original, so bookmarks and reading aloud keep working.
+
 ## Adding to it
 
 - **A language:** add an entry to `Languages.all`, with a `LineLexer` if it needs one.
 - **An editing command:** add it to `EditorAction`, handle it in `EditorCommands`, and list it in `AppMenus`.
 - **An ebook format:** implement `BookFormat` in `feature/reader`, and list it in `AppPlatform.createStore`.
+- **An action for selected text in books:** add a `SelectionAction` to `selectionActions` in `SelectionMenu.kt`.
 - **A voice:** implement `SpeechProvider` in `feature/narrator`. An engine that returns
   sound instead of playing it implements `SpeechSynthesizer`, as `ElevenLabs` does. List it in the platform's
   `SpeechSupport`. `Narrator` handles play, pause, skip and speed for all of them.
+- **A translator:** implement `TranslationEngine`, and pass it to the platform's `AppPlatform`.
 
 ## Release
 
