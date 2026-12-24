@@ -3,16 +3,14 @@ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sud
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
 export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
-yes | sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" > /dev/null
-echo no | avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+IMAGE=$(sdkmanager --list 2>/dev/null | grep -oE "system-images;android-3[567](\.[0-9]+)?;google_apis(_ps16k)?;x86_64" | sort -uV | tail -1); echo "$IMAGE" > shots/image.txt
+yes | sdkmanager "emulator" "platform-tools" "$IMAGE" > /dev/null
+echo no | avdmanager create avd -n t -k "$IMAGE" -d pixel_6 --force
 (emulator -avd t -memory 4096 -cores 4 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > shots/emu.log 2>&1 &)
 timeout 280 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 sleep 8
-K=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
-keytool -genkeypair -keystore /tmp/k.jks -storepass password -keypass password -alias a -keyalg RSA -dname CN=Notepad -validity 10000
-$K/zipalign -f -P 16 4 androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk /tmp/r.apk
-$K/apksigner sign --ks /tmp/k.jks --ks-pass pass:password /tmp/r.apk
-ls -l /tmp/r.apk > shots/sizes.txt; unzip -l /tmp/r.apk | grep '\.so' >> shots/sizes.txt
+java -jar aab/bundletool.jar build-apks --bundle aab/app.aab --output /tmp/a.apks --ks aab/k.jks --ks-pass pass:password --ks-key-alias a --key-pass pass:password --connected-device --adb $ANDROID_HOME/platform-tools/adb
+unzip -l /tmp/a.apks > shots/apks.txt; adb shell getprop ro.build.version.sdk > shots/sdk.txt; adb shell getconf PAGE_SIZE >> shots/sdk.txt
 shot() { adb exec-out screencap -p > shots/$1.png; }
 tapt() { rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; python3 - "$1" <<'P' > xy
 import re,sys
@@ -31,8 +29,8 @@ adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 093
 adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide
-adb install /tmp/r.apk; adb logcat -c
-for f in moby.azw3 Trip.txt; do adb push check/$f /sdcard/Download/$f; done
+java -jar aab/bundletool.jar install-apks --apks /tmp/a.apks --adb $ANDROID_HOME/platform-tools/adb 2>&1 | tee shots/install.txt; adb logcat -c
+for f in moby.azw3 Trip.txt Player.kt; do adb push check/$f /sdcard/Download/$f; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 4
 sleepuntil() { for i in $(seq 1 ${2:-40}); do rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q "$1" u.xml && break; adb logcat -d -b crash | grep -q "Process: dev.nikhil" && break; sleep 2; done; echo "wait $1: $i" >> shots/taps.txt; }
 pick() { for i in $(seq 1 12); do rm -f u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdcard/u.xml u.xml >/dev/null; grep -q "text=\"$1\"" u.xml && break; adb shell input swipe 540 1400 540 800 400; sleep 1; done; tapt "$1" 3; }
