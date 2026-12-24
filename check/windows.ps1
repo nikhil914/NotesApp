@@ -27,6 +27,7 @@ function Time($name) {
   "$name $([int]$clock.Elapsed.TotalSeconds) s: $($w.MainWindowTitle), cache $(Test-Path "$env:USERPROFILE\.pdfbox.cache")" | Out-File -Append "$out\info.txt"
   Start-Sleep 2; Shot $name; Get-Process NoteRead | Stop-Process; Start-Sleep 3
 }
-Time first; Time second
+$data = "$env:LOCALAPPDATA\NoteRead Data"
+Time first; Remove-Item -Recurse $data; Time second; Remove-Item -Recurse $data
 Remove-Item "$env:USERPROFILE\.pdfbox.cache" -ErrorAction SilentlyContinue
 Time again
