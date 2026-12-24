@@ -1,0 +1,32 @@
+name: Windows check
+on:
+  push:
+    branches: [windows-check]
+concurrency:
+  group: windows-check
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - shell: bash
+        run: ./gradlew :desktopApp:packageMsi --build-cache
+      - shell: bash
+        run: ./gradlew jvmTest :desktopApp:test --build-cache --continue
+      - if: always()
+        shell: pwsh
+        run: ./check/windows.ps1
+      - if: always()
+        shell: bash
+        run: |
+          mkdir -p shots; cp desktopApp/build/compose/binaries/main/msi/*.msi shots/ || true
+          cd shots && git init -q -b windows-check-results && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-check-results
