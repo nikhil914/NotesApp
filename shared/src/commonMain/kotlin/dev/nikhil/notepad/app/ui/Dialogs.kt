@@ -47,6 +47,7 @@ import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.FoundLine
+import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.text.Languages
@@ -65,6 +66,7 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         AppDialog.Licences -> LicencesDialog(close)
         AppDialog.GoToLine -> GoToLineDialog(state, close, send)
         AppDialog.RecentFiles -> RecentFilesDialog(state, close, send)
+        is AppDialog.OpenWebPage -> WebPageDialog(dialog, close, send)
         AppDialog.SearchOpenFiles -> SearchDialog(state, close, send)
         AppDialog.Voices -> VoicesDialog(state.speech, narration, close, send)
         AppDialog.Translate -> TranslateDialog(state, close, send)
@@ -256,11 +258,14 @@ private fun RecentFilesDialog(state: AppState, close: () -> Unit, send: (AppInte
         if (state.recentFiles.isEmpty()) Hint("Files you open or save appear here.")
         LazyColumn {
             items(state.recentFiles) { recent ->
-                Choice(recent.file.name, detail = recent.file.location.takeUnless { "://" in it }) { send(AppIntent.OpenFile(recent.file)) }
+                Choice(recent.file.name, detail = placeOf(recent.file)) { send(AppIntent.OpenFile(recent.file)) }
             }
         }
     }
 }
+
+/** Web pages show their address. Android's own addresses mean nothing to people. */
+private fun placeOf(file: FileRef): String? = file.location.removePrefix("https://").takeUnless { "://" in it }
 
 @Composable
 private fun SearchDialog(state: AppState, close: () -> Unit, send: (AppIntent) -> Unit) {

@@ -152,6 +152,7 @@ internal class AppMenus(
         val tab = state.currentTab
         add(item("New tab", AppIntent.NewTab, keys.command("N")))
         add(item("Open…", AppIntent.OpenFiles, keys.command("O")))
+        add(open("Open web page…", AppDialog.OpenWebPage(), keys.command("O", shift = true)))
         add(open("Recent files…", AppDialog.RecentFiles, enabled = state.recentFiles.isNotEmpty()))
         add(MenuEntry.Divider)
         add(item("Save", AppIntent.Save, keys.command("S")))

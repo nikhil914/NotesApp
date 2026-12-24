@@ -6,6 +6,8 @@ import dev.nikhil.notepad.reader.EpubFormat
 import dev.nikhil.notepad.reader.MobiFormat
 import dev.nikhil.notepad.reader.PdfEngine
 import dev.nikhil.notepad.reader.PdfFormat
+import dev.nikhil.notepad.reader.WebBooks
+import dev.nikhil.notepad.reader.WebSource
 import dev.nikhil.notepad.reader.WorkFolder
 import dev.nikhil.notepad.translate.TranslationEngine
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,6 +31,9 @@ class AppPlatform(
     val speech: SpeechSupport = SpeechSupport(),
     val pdf: PdfEngine? = null,
     val translator: TranslationEngine? = null,
+    val web: WebSource? = null,
+    /** Holds the books made from web pages. */
+    val webFolder: Path = dataDirectory / "web-books",
     /** Shown in "About". Null leaves it out. */
     val version: String? = null,
 ) {
@@ -43,14 +48,18 @@ class AppPlatform(
     }
 
     /** Puts the app together. */
-    fun createStore(files: DocumentFiles, scope: CoroutineScope) = NotepadStore(
-        storage = AppStorage(fileSystem, dataDirectory, ioDispatcher),
-        files = files,
-        scope = scope,
-        dateTimeText = dateTimeText,
-        share = share,
-        bookFormats = bookFormats(),
-        speech = speech,
-        translator = translator,
-    )
+    fun createStore(files: DocumentFiles, scope: CoroutineScope): NotepadStore {
+        val formats = bookFormats()
+        return NotepadStore(
+            storage = AppStorage(fileSystem, dataDirectory, ioDispatcher),
+            files = files,
+            scope = scope,
+            dateTimeText = dateTimeText,
+            share = share,
+            bookFormats = formats,
+            speech = speech,
+            translator = translator,
+            web = web?.let { WebBooks(it, fileSystem, webFolder, formats, ioDispatcher) },
+        )
+    }
 }

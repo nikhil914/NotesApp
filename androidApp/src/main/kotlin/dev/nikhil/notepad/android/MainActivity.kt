@@ -2,6 +2,7 @@ package dev.nikhil.notepad.android
 
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -10,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.content.IntentCompat
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.ui.NotepadApp
 import dev.nikhil.notepad.app.ui.backIntent
@@ -32,12 +34,12 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = back != null) { back?.let(app.store::dispatch) }
         }
         // After a rebuild the intent is an old one that was handled already.
-        if (savedInstanceState == null) openFileFrom(intent)
+        if (savedInstanceState == null) openFrom(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openFileFrom(intent)
+        openFrom(intent)
     }
 
     override fun onStop() {
@@ -45,10 +47,14 @@ class MainActivity : ComponentActivity() {
         app.scope.launch { app.store.persist() }
     }
 
-    private fun openFileFrom(intent: Intent) {
-        if (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_EDIT) return
+    private fun openFrom(intent: Intent) {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val uri = intent.data ?: return
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?: return intent.getStringExtra(Intent.EXTRA_TEXT)?.let { app.store.dispatch(AppIntent.OpenSharedText(it)) } ?: Unit
+            else -> null
+        } ?: return
         app.scope.launch { app.store.dispatch(AppIntent.OpenFile(app.files.reference(PlatformFile(uri)))) }
     }
 

@@ -23,7 +23,7 @@ internal fun shortcutFor(event: KeyEvent, state: AppState, usesCommandKey: Boole
     val command = if (usesCommandKey) event.isMetaPressed else event.isCtrlPressed
     // AltGr arrives as Control plus Alt on Windows and has to keep typing characters.
     if (command && event.isAltPressed) return null
-    if (state.reader != null) return readerShortcut(event.key, command, state)
+    if (state.reader != null) return readerShortcut(event.key, command, shift, state)
     if (event.isCtrlPressed && event.key == Key.Tab) return AppIntent.CycleTab(if (shift) -1 else 1)
     if (command) return commandShortcut(event.key, shift, state)
     if (event.isAltPressed) {
@@ -54,9 +54,9 @@ fun backIntent(state: AppState): AppIntent? = when {
 
 private fun readAloudKey(state: AppState): AppIntent = if (state.speech.source == null) SpeechIntent.Start else SpeechIntent.PlayOrPause
 
-private fun readerShortcut(key: Key, command: Boolean, state: AppState): AppIntent? = when {
+private fun readerShortcut(key: Key, command: Boolean, shift: Boolean, state: AppState): AppIntent? = when {
     command -> when (key) {
-        Key.O -> AppIntent.OpenFiles
+        Key.O -> if (shift) AppIntent.ShowDialog(AppDialog.OpenWebPage()) else AppIntent.OpenFiles
         Key.B -> ReaderIntent.ToggleBookmark
         Key.F -> AppIntent.ShowDialog(AppDialog.SearchBook)
         Key.W, Key.F4 -> ReaderIntent.CloseBook
@@ -75,7 +75,7 @@ private fun pageZoom(step: Int) = AppIntent.ChangeSettings { it.copy(page = it.p
 
 private fun commandShortcut(key: Key, shift: Boolean, state: AppState): AppIntent? = when (key) {
     Key.N, Key.T -> AppIntent.NewTab
-    Key.O -> AppIntent.OpenFiles
+    Key.O -> if (shift) AppIntent.ShowDialog(AppDialog.OpenWebPage()) else AppIntent.OpenFiles
     Key.S -> if (shift) AppIntent.SaveAs else AppIntent.Save
     Key.W, Key.F4 -> state.currentTab?.let { AppIntent.CloseTab(it.id) }
     Key.F -> if (shift) AppIntent.ShowDialog(AppDialog.SearchOpenFiles) else AppIntent.OpenFind(replace = false)
@@ -100,6 +100,7 @@ internal fun shortcutGroups(usesCommandKey: Boolean): List<Pair<String, List<Pai
         "Files and tabs" to listOf(
             "New tab" to "$command+N",
             "Open" to "$command+O",
+            "Open web page" to "$command+Shift+O",
             "Save" to "$command+S",
             "Save as" to "$command+Shift+S",
             "Close tab" to "$command+W",

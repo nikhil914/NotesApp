@@ -166,7 +166,8 @@ internal class BookReader(
         } catch (error: BookFormatException) {
             throw FileAccessException(error.message.orEmpty(), error)
         }
-        show(fingerprint(bytes), book, file)
+        // A page that is fetched again has changed a little, but it is still the same book.
+        show(book.webAddress?.encodeUtf8()?.sha256()?.hex() ?: fingerprint(bytes), book, file)
     }
 
     /** Text files change while they are edited, so they are recognized by their place instead of their content. */

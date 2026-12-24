@@ -10,6 +10,9 @@ import dev.nikhil.notepad.data.Settings
 import dev.nikhil.notepad.data.withOpened
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.reader.BookFormat
+import dev.nikhil.notepad.reader.WebBooks
+import dev.nikhil.notepad.reader.WebException
+import dev.nikhil.notepad.reader.webAddress
 import dev.nikhil.notepad.text.Caret
 import dev.nikhil.notepad.text.EditingRules
 import dev.nikhil.notepad.text.Language
@@ -61,6 +64,7 @@ class NotepadStore(
     bookFormats: List<BookFormat> = emptyList(),
     speech: SpeechSupport = SpeechSupport(),
     translator: TranslationEngine? = null,
+    private val web: WebBooks? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutableState.asStateFlow()
@@ -80,6 +84,7 @@ class NotepadStore(
     private var isPlayingMacro = false
     private var autosave: Job? = null
     private var findJob: Job? = null
+    private var webJob: Job? = null
     private var findOrigin = 0
     private var untitledCount = 0
     private var noticeCount = 0L
@@ -119,6 +124,8 @@ class NotepadStore(
             AppIntent.NewTab -> addTab(newTab())
             AppIntent.OpenFiles -> files.pickToOpen().forEach { open(it) }
             is AppIntent.OpenFile -> open(intent.file)
+            is AppIntent.OpenWebPage -> openWebPage(intent.address)
+            is AppIntent.OpenSharedText -> openSharedText(intent.text)
             AppIntent.Save -> current.currentTab?.let { save(it) }
             AppIntent.SaveAs -> current.currentTab?.let { save(it, saveAs = true) }
             AppIntent.SaveAll -> current.tabs.filter { it.isModified && !it.isBlank }.forEach { save(it) }
@@ -196,6 +203,7 @@ class NotepadStore(
                 it.copy(dialog = intent.dialog, searchResults = if (intent.dialog == AppDialog.SearchOpenFiles) null else it.searchResults)
             }
             AppIntent.CloseDialog -> {
+                if (current.dialog is AppDialog.OpenWebPage) webJob?.cancel()
                 aloud.dialogClosed()
                 translate.dialogClosed()
                 closeDialog()
@@ -580,6 +588,37 @@ class NotepadStore(
         }
     }
 
+    private fun openWebPage(typed: String) {
+        val web = web ?: return
+        fun show(isLoading: Boolean, error: String? = null) =
+            mutableState.update { it.copy(dialog = AppDialog.OpenWebPage(typed, isLoading, error)) }
+        val address = webAddress(typed) ?: return show(isLoading = false, "This is not a web address.")
+        webJob?.cancel()
+        show(isLoading = true)
+        webJob = scope.launch {
+            try {
+                val book = web.fetch(address)
+                // The address stands for the place of the file, so opening it again replaces it in the recent files.
+                open(files.ownFile(book.file.toString(), book.file.name).copy(location = book.address))
+                web.keepOnly(current.recentFiles.map { it.file.location } + book.address)
+            } catch (error: WebException) {
+                show(isLoading = false, error.message)
+            } catch (error: FileAccessException) {
+                mutableState.update { it.copy(isBusy = false) }
+                show(isLoading = false, error.message)
+            }
+        }
+    }
+
+    private suspend fun openSharedText(text: String) {
+        val address = if ("://" in text && text.length < MAX_SHARED_LINK) webAddress(text) else null
+        if (address != null && web != null) return openWebPage(address)
+        closeDialog()
+        closeBook()
+        if (current.currentTab?.isBlank != true) addTab(newTab())
+        current.currentView?.type(text)
+    }
+
     private suspend fun rememberRecent(file: FileRef) {
         val recent = current.recentFiles.withOpened(file, Clock.System.now().toEpochMilliseconds())
         mutableState.update { it.copy(recentFiles = recent) }
@@ -914,6 +953,9 @@ class NotepadStore(
         const val AUTOSAVE_DELAY_MILLIS = 1_000L
         const val FIND_DELAY_MILLIS = 120L
         const val MAX_FOUND_LINES = 1_000
+
+        /** Longer texts are worth keeping as they are, even when they have a link in them. */
+        const val MAX_SHARED_LINK = 600
         const val MAX_HIGHLIGHT_LENGTH = 10_000_000
         const val MAX_LOOKUP_WORDS = 40
     }
