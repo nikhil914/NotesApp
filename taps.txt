@@ -1,0 +1,39 @@
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+End of the selection -> 725 1085
+Highlight green -> 210 756
+Note -> 363 872
+Save -> 815 1118
+Edit text -> 581 588
+Save -> 815 1800
+Copy -> 318 1876
+Search the book -> 774 197
+Contents, bookmarks -> 890 197
+Highlights -> 687 408
+Edits -> 854 1064
+Close -> 839 1433
+More -> 1006 197
+Page look -> 733 339
+Dark -> 700 974
+Close -> 839 1680
+Contents, bookmarks -> 890 197
+Highlights -> 687 408
+ -> 540 1232
+More -> 1006 197
+Save a copy as EPUB -> 733 616
+SAVE -> 927 2274
+Contents, bookmarks -> 890 197
+Highlights -> 687 408
+Close -> 839 1523
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Next chapter -> 1006 2279
+Highlight pink -> 438 640
+More -> 1006 197
+Show original pages -> 733 465

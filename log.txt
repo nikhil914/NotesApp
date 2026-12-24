@@ -1,0 +1,80 @@
+12-24 08:18:02.058  5781  5781 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:02.061  5781  5781 I AndroidRuntime: Using default boot image
+12-24 08:18:02.061  5781  5781 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:02.132  5781  5781 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:03.216  5781  5781 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@bdbf; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(183, 2118 - 694, 2181); boundsInWindow: Rect(183, 2118 - 694, 2181); packageName: dev.nikhil.notepad; className: android.widget.TextView; text: Chapter 13. Wheelbarrow.; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-24 08:18:03.219  5781  5781 D AndroidRuntime: Shutting down VM
+12-24 08:18:05.402  5808  5808 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:05.406  5808  5808 I AndroidRuntime: Using default boot image
+12-24 08:18:05.406  5808  5808 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:05.503  5808  5808 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:06.522  5808  5808 D AndroidRuntime: Shutting down VM
+12-24 08:18:07.405  5822  5822 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:07.408  5822  5822 I AndroidRuntime: Using default boot image
+12-24 08:18:07.408  5822  5822 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:07.491  5822  5822 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:08.513  5822  5822 D AndroidRuntime: Shutting down VM
+12-24 08:18:09.388   580  1677 D CoreBackPreview: Window{b9b7787 u0 dev.nikhil.notepad/dev.nikhil.notepad.android.MainActivity}: Setting back callback null
+12-24 08:18:09.391   580  1677 W InputManager-JNI: Input channel object 'b9b7787 dev.nikhil.notepad/dev.nikhil.notepad.android.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 08:18:09.435   580   707 I ImeTracker: dev.nikhil.notepad:adf375b6: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-24 08:18:09.435   580   707 I ImeTracker: dev.nikhil.notepad:adf375b6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 08:18:09.438  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=dev.nikhil.notepad, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-24 08:18:09.449   580  1677 W PackageConfigPersister: App-specific configuration not found for packageName: dev.nikhil.notepad and userId: 0
+12-24 08:18:10.443  5847  5847 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:10.446  5847  5847 I AndroidRuntime: Using default boot image
+12-24 08:18:10.446  5847  5847 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:10.523  5847  5847 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-24 08:18:10.528  5847  5847 D AndroidRuntime: Shutting down VM
+12-24 08:18:11.369   580  1689 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=content://media/... typ=application/pdf flg=0x10000001 cmp=dev.nikhil.notepad/.android.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-24 08:18:11.370   984  1051 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{dev.nikhil.notepad/dev.nikhil.notepad.android.MainActivity}
+12-24 08:18:11.460  1427  1434 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~jm7uExgcWX373RhrigElhg==/dev.nikhil.notepad-_iJrQeE8p0bZ2xtgzMnCMQ==/base.apk' with 1 weak references
+12-24 08:18:11.823  5717  5864 D nativeloader: Load /data/app/~~jm7uExgcWX373RhrigElhg==/dev.nikhil.notepad-_iJrQeE8p0bZ2xtgzMnCMQ==/base.apk!/lib/x86_64/libpdfium.so using ns clns-7 from class loader (caller=/data/app/~~jm7uExgcWX373RhrigElhg==/dev.nikhil.notepad-_iJrQeE8p0bZ2xtgzMnCMQ==/base.apk): ok
+12-24 08:18:11.968  5717  5864 D nativeloader: Load /data/app/~~jm7uExgcWX373RhrigElhg==/dev.nikhil.notepad-_iJrQeE8p0bZ2xtgzMnCMQ==/base.apk!/lib/x86_64/libpdfiumandroid.so using ns clns-7 from class loader (caller=/data/app/~~jm7uExgcWX373RhrigElhg==/dev.nikhil.notepad-_iJrQeE8p0bZ2xtgzMnCMQ==/base.apk): ok
+12-24 08:18:17.433  5865  5865 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:17.435  5865  5865 I AndroidRuntime: Using default boot image
+12-24 08:18:17.435  5865  5865 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:17.502  5865  5865 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:18.515  5865  5865 D AndroidRuntime: Shutting down VM
+12-24 08:18:20.444  5890  5890 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:20.446  5890  5890 I AndroidRuntime: Using default boot image
+12-24 08:18:20.446  5890  5890 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:20.517  5890  5890 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:21.531  5890  5890 D AndroidRuntime: Shutting down VM
+12-24 08:18:23.454  5910  5910 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:23.457  5910  5910 I AndroidRuntime: Using default boot image
+12-24 08:18:23.457  5910  5910 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:23.523  5910  5910 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:24.537  5910  5910 D AndroidRuntime: Shutting down VM
+12-24 08:18:26.456  5931  5931 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:26.459  5931  5931 I AndroidRuntime: Using default boot image
+12-24 08:18:26.459  5931  5931 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:26.526  5931  5931 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:27.545  5931  5931 D AndroidRuntime: Shutting down VM
+12-24 08:18:29.468  5952  5952 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:29.470  5952  5952 I AndroidRuntime: Using default boot image
+12-24 08:18:29.470  5952  5952 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:29.538  5952  5952 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:30.551  5952  5952 D AndroidRuntime: Shutting down VM
+12-24 08:18:36.394  5984  5984 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:36.396  5984  5984 I AndroidRuntime: Using default boot image
+12-24 08:18:36.396  5984  5984 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:36.462  5984  5984 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:37.478  5984  5984 D AndroidRuntime: Shutting down VM
+12-24 08:18:39.613  6009  6009 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:39.616  6009  6009 I AndroidRuntime: Using default boot image
+12-24 08:18:39.616  6009  6009 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:39.705  6009  6009 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:40.724  6009  6009 D AndroidRuntime: Shutting down VM
+12-24 08:18:41.990   580   707 I ImeTracker: dev.nikhil.notepad:3f420d5b: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-24 08:18:41.992   580   707 I ImeTracker: dev.nikhil.notepad:3f420d5b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 08:18:42.015  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=dev.nikhil.notepad, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-24 08:18:42.017   580  1689 W PackageConfigPersister: App-specific configuration not found for packageName: dev.nikhil.notepad and userId: 0
+12-24 08:18:42.772  6034  6034 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 08:18:42.775  6034  6034 I AndroidRuntime: Using default boot image
+12-24 08:18:42.776  6034  6034 I AndroidRuntime: Leaving lock profiling enabled
+12-24 08:18:42.858  6034  6034 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 08:18:43.871  6034  6034 D AndroidRuntime: Shutting down VM
+12-24 08:18:44.975   580   707 I ImeTracker: dev.nikhil.notepad:991ab147: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-24 08:18:44.975   580   707 I ImeTracker: dev.nikhil.notepad:991ab147: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 08:18:44.980  1403  1403 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=dev.nikhil.notepad, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-24 08:18:44.981   580  1653 W PackageConfigPersister: App-specific configuration not found for packageName: dev.nikhil.notepad and userId: 0

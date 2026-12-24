@@ -1,0 +1,8 @@
+/sdcard/Documents:
+total 0
+
+/sdcard/Download:
+total 4360
+-rw-rw---- 1 u0_a201 media_rw 1786118 2026-12-24 08:17 Moby-Dick edited.epub
+-rw-rw---- 1 u0_a201 media_rw 1912595 2026-12-24 08:10 moby.azw3
+-rw-rw---- 1 u0_a201 media_rw  749173 2026-12-24 08:10 moby.pdf
