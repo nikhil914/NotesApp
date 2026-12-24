@@ -95,6 +95,7 @@ sealed interface AppDialog {
     data object ChooseEncoding : AppDialog
     data object ChooseCompare : AppDialog
     data object Voices : AppDialog
+    data object Translate : AppDialog
     data object BookContents : AppDialog
     data object PageLook : AppDialog
     data object SearchBook : AppDialog
@@ -133,6 +134,7 @@ data class AppState(
     /** The open book, which covers the editor. */
     val reader: ReaderState? = null,
     val speech: SpeechState = SpeechState(),
+    val translation: TranslationState = TranslationState(),
 ) {
     val isSplit: Boolean get() = secondTabId != null
 

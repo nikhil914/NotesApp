@@ -7,6 +7,7 @@ import dev.nikhil.notepad.reader.MobiFormat
 import dev.nikhil.notepad.reader.PdfEngine
 import dev.nikhil.notepad.reader.PdfFormat
 import dev.nikhil.notepad.reader.WorkFolder
+import dev.nikhil.notepad.translate.TranslationEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import okio.FileSystem
@@ -27,6 +28,7 @@ class AppPlatform(
     val exit: (() -> Unit)? = null,
     val speech: SpeechSupport = SpeechSupport(),
     val pdf: PdfEngine? = null,
+    val translator: TranslationEngine? = null,
     /** Shown in "About". Null leaves it out. */
     val version: String? = null,
 ) {
@@ -49,5 +51,6 @@ class AppPlatform(
         share = share,
         bookFormats = bookFormats(),
         speech = speech,
+        translator = translator,
     )
 }

@@ -34,6 +34,7 @@ import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.ReaderState
+import dev.nikhil.notepad.app.TranslateIntent
 import dev.nikhil.notepad.data.HighlightColor
 import dev.nikhil.notepad.text.TextMatch
 import kotlin.math.roundToInt
@@ -42,17 +43,18 @@ import kotlin.math.roundToInt
 internal class SelectionAction(val label: String, val icon: ImageVector, val run: () -> Unit)
 
 /** What can be done with the selected text. New actions go into this list; [ReaderState.selectedText] is the text. */
-private fun selectionActions(reader: ReaderState, canReadAloud: Boolean, copy: () -> Unit, send: (AppIntent) -> Unit): List<SelectionAction> = listOfNotNull(
+private fun selectionActions(reader: ReaderState, canReadAloud: Boolean, canTranslate: Boolean, copy: () -> Unit, send: (AppIntent) -> Unit): List<SelectionAction> = listOfNotNull(
     SelectionAction("Copy", Icons.Copy, copy),
     SelectionAction(if (reader.selectedNote.isEmpty()) "Note" else "Edit note", Icons.Note) { send(AppIntent.ShowDialog(AppDialog.BookNote)) },
     SelectionAction("Edit text", Icons.Pen) { send(ReaderIntent.EditSelection) },
+    if (canTranslate) SelectionAction("Translate", Icons.Translate) { send(TranslateIntent.Text(reader.selectedText)) } else null,
     if (canReadAloud) SelectionAction("Read from here", Icons.Speaker) { send(ReaderIntent.ReadFromSelection) } else null,
 )
 
 /** Floats above the selected text, or below it when there is no room. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SelectionMenu(page: PageLayout, range: TextMatch, reader: ReaderState, canReadAloud: Boolean, copy: () -> Unit, send: (AppIntent) -> Unit) {
+internal fun SelectionMenu(page: PageLayout, range: TextMatch, reader: ReaderState, canReadAloud: Boolean, canTranslate: Boolean, copy: () -> Unit, send: (AppIntent) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         Modifier.beside(page, range).padding(8.dp).widthIn(max = 480.dp).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium),
@@ -63,7 +65,7 @@ internal fun SelectionMenu(page: PageLayout, range: TextMatch, reader: ReaderSta
         Column(Modifier.padding(4.dp)) {
             HighlightRow(reader.highlightsIn(range).firstOrNull()?.color, send)
             FlowRow {
-                for (action in selectionActions(reader, canReadAloud, copy, send)) MenuEntry(action)
+                for (action in selectionActions(reader, canReadAloud, canTranslate, copy, send)) MenuEntry(action)
             }
         }
     }

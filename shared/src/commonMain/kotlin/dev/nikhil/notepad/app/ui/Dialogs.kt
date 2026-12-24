@@ -67,6 +67,7 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         AppDialog.RecentFiles -> RecentFilesDialog(state, close, send)
         AppDialog.SearchOpenFiles -> SearchDialog(state, close, send)
         AppDialog.Voices -> VoicesDialog(state.speech, narration, close, send)
+        AppDialog.Translate -> TranslateDialog(state, close, send)
         AppDialog.BookContents -> state.reader?.let { ContentsDialog(it, close, send) }
         AppDialog.PageLook -> PageLookDialog(state.settings.page, close, send)
         AppDialog.SearchBook -> state.reader?.let { SearchBookDialog(it, close, send) }

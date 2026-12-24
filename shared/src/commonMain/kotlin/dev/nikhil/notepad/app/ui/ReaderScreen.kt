@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,6 +78,8 @@ import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.ReaderState
 import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.app.SpeechSource
+import dev.nikhil.notepad.app.TranslateIntent
+import dev.nikhil.notepad.app.TranslatedPage
 import dev.nikhil.notepad.data.PageStyle
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.reader.Block
@@ -99,6 +102,7 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
         ReaderBar(state, reader, isTouch, send)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         if (state.isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.shownTranslation(reader)?.let { TranslationLine(state, it, send) }
         val source = state.speech.source as? SpeechSource.BookChapter
         val isRead = source?.bookId == reader.id && source.chapter == reader.chapterIndex
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -107,7 +111,7 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
                 if (reader.asPages && reader.chapter.pages.isNotEmpty()) {
                     OriginalPages(reader, narration, isRead, state.dialog == null, send)
                 } else {
-                    ChapterPage(reader, state.settings.page, narration, isRead, state.speech.isAvailable, state.dialog == null, isTouch, send)
+                    ChapterPage(reader, state.settings.page, state.shownTranslation(reader), narration, isRead, state.speech.isAvailable, state.translation.isAvailable, state.dialog == null, isTouch, send)
                 }
             }
         }
@@ -148,20 +152,39 @@ private fun ReaderBar(state: AppState, reader: ReaderState, isTouch: Boolean, se
         Box {
             var isOpen by remember { mutableStateOf(false) }
             ToolButton(Icons.More, "More", { isOpen = true }, size = size)
-            PagedMenu(isOpen, { isOpen = false }) { bookMenu(reader, send) }
+            PagedMenu(isOpen, { isOpen = false }) { bookMenu(reader, state.translation.isAvailable, send) }
         }
     }
 }
 
-private fun bookMenu(reader: ReaderState, send: (AppIntent) -> Unit): List<MenuEntry> = listOfNotNull(
+private fun bookMenu(reader: ReaderState, canTranslate: Boolean, send: (AppIntent) -> Unit): List<MenuEntry> = listOfNotNull(
     if (reader.asPages) null else MenuEntry.Item("Page look…") { send(AppIntent.ShowDialog(AppDialog.PageLook)) },
     if (reader.chapter.pages.isEmpty()) null else MenuEntry.Item(if (reader.asPages) "Show as text" else "Show original pages") {
         send(ReaderIntent.ShowPages(!reader.asPages))
     },
+    if (canTranslate) MenuEntry.Item("Translate with Google…") { send(TranslateIntent.Book) } else null,
     MenuEntry.Divider,
     MenuEntry.Item("Save highlights and notes…", enabled = reader.highlights.isNotEmpty() || reader.bookmarks.isNotEmpty()) { send(ReaderIntent.ExportNotes) },
     MenuEntry.Item("Save a copy as EPUB…") { send(ReaderIntent.ExportBook) },
 )
+
+/** The translation of the page on screen, with the wish to see the original above it. */
+private class ShownTranslation(val page: TranslatedPage, val keepOriginal: Boolean)
+
+private fun AppState.shownTranslation(reader: ReaderState): ShownTranslation? =
+    translation.page?.takeIf { it.chapter === reader.chapter && !reader.asPages }?.let { ShownTranslation(it, settings.translation.keepOriginal) }
+
+/** Names the translator, and leads back to the original. */
+@Composable
+private fun TranslationLine(state: AppState, shown: ShownTranslation, send: (AppIntent) -> Unit) {
+    val credit = state.translation.credit
+    val text = if (shown.page.isComplete) credit else "Translating. $credit"
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Credit(text, Modifier.weight(1f))
+        TextButton({ send(TranslateIntent.Book) }) { Text("Change") }
+        TextButton({ send(TranslateIntent.StopBook) }) { Text("Show original") }
+    }
+}
 
 @Composable
 private fun ProgressRow(reader: ReaderState, isTouch: Boolean, send: (AppIntent) -> Unit) {
@@ -191,7 +214,7 @@ private fun ProgressRow(reader: ReaderState, isTouch: Boolean, send: (AppIntent)
 
 @Composable
 private fun ChapterPage(
-    reader: ReaderState, style: PageStyle, narration: StateFlow<NarrationState>, isRead: Boolean, canReadAloud: Boolean,
+    reader: ReaderState, style: PageStyle, translation: ShownTranslation?, narration: StateFlow<NarrationState>, isRead: Boolean, canReadAloud: Boolean, canTranslate: Boolean,
     takesFocus: Boolean, isTouch: Boolean, send: (AppIntent) -> Unit,
 ) {
     val chapter = reader.chapter
@@ -285,7 +308,23 @@ private fun ChapterPage(
                         spoken?.let { mark(it.start, it.end, start, end, colors.primaryContainer) },
                         reader.selection?.let { mark(it.start, it.end, start, end, selected) },
                     )
-                    BlockView(reader.book, block, style, marks, onLayout = { page.texts[index] = it }, onPlaced = { page.lefts[index] = it - left[0] })
+                    val translated = translation?.page?.blocks?.get(index)
+                    val showsOriginal = translated == null || translation.keepOriginal
+                    // Positions on the page belong to the original text, so without it there are none.
+                    if (!showsOriginal) LaunchedEffect(page, index) { page.texts -= index }
+                    Column {
+                        if (showsOriginal) {
+                            BlockView(reader.book, block, style, marks, onLayout = { page.texts[index] = it }, onPlaced = { page.lefts[index] = it - left[0] })
+                        }
+                        if (translated != null) {
+                            // Sentences do not match one to one, so the whole paragraph is marked while it is read.
+                            val isSpoken = !showsOriginal && spoken != null && spoken.start < end && spoken.end > start
+                            val spokenMark = if (isSpoken) listOf(Mark(0, translated.length, colors.primaryContainer, hasNote = false)) else emptyList()
+                            Box(Modifier.alpha(if (showsOriginal) 0.7f else 1f)) {
+                                BlockView(reader.book, block.withText(translated), style, spokenMark, onLayout = {}, onPlaced = {})
+                            }
+                        }
+                    }
                 }
             }
             item { ChapterEnd(reader, send) }
@@ -296,9 +335,15 @@ private fun ChapterPage(
                 SelectionHandle(page, selection, range, isStart = true)
                 SelectionHandle(page, selection, range, isStart = false)
             }
-            if (!selection.isMoving) SelectionMenu(page, range, reader, canReadAloud, ::copy, send)
+            if (!selection.isMoving) SelectionMenu(page, range, reader, canReadAloud, canTranslate, ::copy, send)
         }
     }
+}
+
+private fun Block.withText(text: String): Block = when (this) {
+    is Block.Heading -> copy(text = text)
+    is Block.Paragraph -> copy(text = text, spans = emptyList())
+    is Block.Image, Block.Divider -> this
 }
 
 /** Color behind some characters of a block. */

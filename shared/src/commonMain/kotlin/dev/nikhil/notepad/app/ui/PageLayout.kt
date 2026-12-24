@@ -42,7 +42,8 @@ internal class PageLayout(val chapter: Chapter, val list: LazyListState) {
     fun position(offset: Int): Float? {
         val block = chapter.blockAt(offset)
         val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == block } ?: return null
-        val text = texts[block] ?: return null
+        // A translation has lines of its own, so there the whole paragraph counts.
+        val text = texts[block] ?: return item.offset.toFloat()
         val top = item.offset + text.getLineTop(line(text, block, offset))
         return top.takeIf { it >= -1f && it < list.layoutInfo.viewportEndOffset - BOTTOM_LINES * text.size.height / text.lineCount }
     }
