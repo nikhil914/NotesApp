@@ -14,7 +14,19 @@ cmd /c "reg query HKCU\Software\Classes /s /f NoteRead 2>nul" | Out-File -Append
 cmd /c "reg query HKCU\Software\Classes\.txt /s 2>nul" | Out-File -Append "$out\info.txt"
 Remove-Item "$env:USERPROFILE\.pdfbox.cache" -ErrorAction SilentlyContinue
 "fonts $((Get-ChildItem C:\Windows\Fonts).Count)" | Tee-Object -Append "$out\info.txt"
-Start-Process $exe.FullName -ArgumentList "`"$PWD\check\helvetica.pdf`""
-foreach ($n in 1..12) { Start-Sleep 5; "$($n * 5) s: $((Get-Process NoteRead | Where-Object MainWindowTitle).MainWindowTitle), cache $(Test-Path "$env:USERPROFILE\.pdfbox.cache")" | Out-File -Append "$out\info.txt"; if ($n -in 2, 4, 8, 12) { Shot "p$n" } }
-Start-Process $exe.FullName -ArgumentList "`"$PWD\check\moby.pdf`""; Start-Sleep 12; Shot q1
-Get-Process NoteRead | Stop-Process
+"font MB $([int]((Get-ChildItem C:\Windows\Fonts | Measure-Object Length -Sum).Sum / 1MB))" | Out-File -Append "$out\info.txt"
+function Time($name) {
+  $clock = [Diagnostics.Stopwatch]::StartNew(); $dumps = 0
+  Start-Process $exe.FullName -ArgumentList "`"$PWD\check\helvetica.pdf`""
+  while ($clock.Elapsed.TotalSeconds -lt 180) {
+    Start-Sleep -Milliseconds 500
+    $w = Get-Process NoteRead -ErrorAction SilentlyContinue | Where-Object MainWindowTitle
+    if ($w -and $w.MainWindowTitle -notlike 'Untitled*') { break }
+    if ($w -and $dumps -lt 4 -and $clock.Elapsed.TotalSeconds -gt 8 * ($dumps + 1)) { $dumps++; & "$env:JAVA_HOME\bin\jstack.exe" $w.Id *> "$out\stack-$name-$dumps.txt" }
+  }
+  "$name $([int]$clock.Elapsed.TotalSeconds) s: $($w.MainWindowTitle), cache $(Test-Path "$env:USERPROFILE\.pdfbox.cache")" | Out-File -Append "$out\info.txt"
+  Start-Sleep 2; Shot $name; Get-Process NoteRead | Stop-Process; Start-Sleep 3
+}
+Time first; Time second
+Remove-Item "$env:USERPROFILE\.pdfbox.cache" -ErrorAction SilentlyContinue
+Time again
