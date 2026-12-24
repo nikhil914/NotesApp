@@ -85,14 +85,14 @@ which sends that text to ElevenLabs.
 
 The user starts this by entering a key and choosing a voice, which is why it is not listed as sharing.
 
-From the first version with translation on, add what Google's ML Kit collects once someone translates. Texts are not part
+From version 1.1.0 on, add what Google's ML Kit collects once someone translates. Texts are not part
 of it. [Google's list](https://developers.google.com/ml-kit/android-data-disclosure) names the device model, app version,
 speed, errors, the two languages, and Firebase installation data.
 
 - App info and performance, Diagnostics: collected, not shared, optional, purpose Analytics
 - Device or other IDs: collected, not shared, optional, purpose Analytics
 
-The privacy policy has to say the same before that version is released.
+The privacy policy says the same.
 
 **Foreground service.** The form appears once a bundle is uploaded. Type: media playback. Use case: Media Playback.
 
