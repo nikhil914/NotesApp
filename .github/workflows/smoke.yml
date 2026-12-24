@@ -1,0 +1,29 @@
+name: Web page check
+on:
+  push:
+    branches: [claude/project-thread-8g2b8d]
+concurrency:
+  group: web-check
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and test
+        run: mkdir -p results; ./gradlew jvmTest :desktopApp:test :androidApp:assembleRelease :shared:compileKotlinIosArm64 --build-cache --continue 2>&1 | tee results/build.txt; exit ${PIPESTATUS[0]}
+      - name: Emulator
+        if: always()
+        run: bash check/android.sh
+      - name: Publish
+        if: always()
+        run: |
+          rm -f results/emu.log; tail -150 results/build.txt > b; mv b results/build.txt; git add -f results
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Results"
+          git push -q origin HEAD:claude/project-thread-8g2b8d
