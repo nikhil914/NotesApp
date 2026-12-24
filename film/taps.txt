@@ -1,14 +1,13 @@
 Next chapter -> 1006 1799
-Highlight -> 
-More -> 1006 171
-Edit -> 
-Save -> 733 590
+Highlight -> 135 907
+Edit text -> 626 1023
+Save -> 815 1280
 More -> 
-Translate with Google -> 733 439
-Choose -> 646 879
-Hindi -> 235 1563
-Download -> 439 1123
-wait text="Powered by Google Translate": 5
+Translate with Google -> 
+Choose -> 
+Hindi -> 
+Download -> 
+wait text="Powered by Google Translate": 60
 View -> 340 297
 About -> 503 1773
 Close -> 839 1227

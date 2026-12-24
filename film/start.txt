@@ -2,8 +2,8 @@ Starting: Intent { act=android.intent.action.SEND typ=text/plain cmp=dev.nikhil.
 Status: ok
 LaunchState: COLD
 Activity: dev.nikhil.notepad/.android.MainActivity
-TotalTime: 1381
-WaitTime: 1404
+TotalTime: 2569
+WaitTime: 2598
 Complete
 Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/octet-stream flg=0x1 cmp=dev.nikhil.notepad/.android.MainActivity }
 Warning: Activity not started, intent has been delivered to currently running top-most instance.
@@ -11,7 +11,7 @@ Status: ok
 LaunchState: UNKNOWN (0)
 Activity: dev.nikhil.notepad/.android.MainActivity
 TotalTime: 0
-WaitTime: 15
+WaitTime: 19
 Complete
 Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=text/plain flg=0x1 cmp=dev.nikhil.notepad/.android.MainActivity }
 Warning: Activity not started, intent has been delivered to currently running top-most instance.
@@ -19,5 +19,5 @@ Status: ok
 LaunchState: UNKNOWN (0)
 Activity: dev.nikhil.notepad/.android.MainActivity
 TotalTime: 0
-WaitTime: 17
+WaitTime: 15
 Complete

@@ -1,4 +1,4 @@
--rw-r--r-- 1 runner runner 147713609 Dec 24 08:38 /tmp/r.apk
+-rw-r--r-- 1 runner runner 147713609 Dec 24 08:49 /tmp/r.apk
     10096  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
   1019560  1981-01-01 01:01   lib/arm64-v8a/liblanguage_id_l2c_jni.so
  22249560  1981-01-01 01:01   lib/arm64-v8a/libonnxruntime.so
