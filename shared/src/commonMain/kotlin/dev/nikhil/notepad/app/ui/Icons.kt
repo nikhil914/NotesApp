@@ -40,6 +40,7 @@ internal object Icons {
     val SkipForward = icon("SkipForward", "M5 6V18L14 12ZM18 6V18")
     val Speaker = icon("Speaker", "M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5ZM15.5 9A4.5 4.5 0 0 1 15.5 15M18 6.5A8 8 0 0 1 18 17.5")
     val Voice = icon("Voice", "M12 4A4 4 0 1 1 12 12A4 4 0 1 1 12 4M5 20C5 16.5 8 15 12 15S19 16.5 19 20")
+    val Translate = icon("Translate", "M3 6H13M8 4V6M11 6C10 11 7 14 3 16M5.5 9.5C7 12.5 9.5 14.5 12 15.5M12 20L16.5 10L21 20M13.6 16.5H19.4")
     val Timer = icon("Timer", "M12 6A7 7 0 1 1 12 20A7 7 0 1 1 12 6M12 9.5V13L14.5 14.5M9.5 3H14.5")
     val Bookmark = icon("Bookmark", "M7 4H17V20L12 16L7 20Z")
     val BookmarkSet = icon("BookmarkSet", "M7 4H17V20L12 16L7 20Z", isFilled = true)

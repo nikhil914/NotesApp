@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -73,6 +75,8 @@ import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.ReaderState
 import dev.nikhil.notepad.app.SpeechIntent
 import dev.nikhil.notepad.app.SpeechSource
+import dev.nikhil.notepad.app.TranslateIntent
+import dev.nikhil.notepad.app.TranslatedPage
 import dev.nikhil.notepad.data.PageStyle
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.narrator.SpeechSegment
@@ -98,6 +102,7 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
     Column(Modifier.fillMaxSize()) {
         ReaderBar(state, reader, isTouch, send)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        state.shownTranslation(reader)?.let { TranslationLine(state, it) }
         val source = state.speech.source as? SpeechSource.BookChapter
         val isRead = source?.bookId == reader.id && source.chapter == reader.chapterIndex
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -105,7 +110,7 @@ internal fun ReaderScreen(state: AppState, reader: ReaderState, narration: State
                 if (reader.asPages && reader.chapter.pages.isNotEmpty()) {
                     OriginalPages(reader, narration, isRead, state.dialog == null, send)
                 } else {
-                    ChapterPage(reader, state.settings.page, narration, isRead, state.dialog == null, send)
+                    ChapterPage(reader, state.settings.page, state.shownTranslation(reader), narration, isRead, state.dialog == null, send)
                 }
             }
         }
@@ -134,6 +139,10 @@ private fun ReaderBar(state: AppState, reader: ReaderState, isTouch: Boolean, se
         if (state.speech.isAvailable && state.speech.source == null) {
             ToolButton(Icons.Speaker, "Read aloud", { send(SpeechIntent.Start) }, size = size)
         }
+        if (state.translation.isAvailable) {
+            val tint = if (state.shownTranslation(reader) != null) MaterialTheme.colorScheme.primary else LocalContentColor.current
+            ToolButton(Icons.Translate, "Translate with Google", { send(TranslateIntent.Book) }, size = size, tint = tint)
+        }
         val isMarked = reader.bookmarksHere.isNotEmpty()
         ToolButton(
             if (isMarked) Icons.BookmarkSet else Icons.Bookmark,
@@ -148,6 +157,19 @@ private fun ReaderBar(state: AppState, reader: ReaderState, isTouch: Boolean, se
         if (!reader.asPages) ToolButton(Icons.Letters, "Page look", { send(AppIntent.ShowDialog(AppDialog.PageLook)) }, size = size)
         ToolButton(Icons.Contents, "Contents and bookmarks", { send(AppIntent.ShowDialog(AppDialog.BookContents)) }, size = size)
     }
+}
+
+/** The translation of the page on screen, with the wish to see the original above it. */
+private class ShownTranslation(val page: TranslatedPage, val keepOriginal: Boolean)
+
+private fun AppState.shownTranslation(reader: ReaderState): ShownTranslation? =
+    translation.page?.takeIf { it.chapter === reader.chapter && !reader.asPages }?.let { ShownTranslation(it, settings.translation.keepOriginal) }
+
+@Composable
+private fun TranslationLine(state: AppState, shown: ShownTranslation) {
+    val credit = state.translation.credit
+    val text = if (shown.page.isComplete) credit else "Translating. $credit"
+    Credit(text, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp))
 }
 
 @Composable
@@ -199,7 +221,8 @@ private class PageLayout(val chapter: Chapter, val list: LazyListState) {
     fun position(offset: Int): Float? {
         val block = chapter.blockAt(offset)
         val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == block } ?: return null
-        val text = texts[block] ?: return null
+        // A translation has lines of its own, so there the whole paragraph counts.
+        val text = texts[block] ?: return item.offset.toFloat()
         val top = item.offset + text.getLineTop(line(text, block, offset))
         return top.takeIf { it >= -1f && it < list.layoutInfo.viewportEndOffset - BOTTOM_LINES * text.size.height / text.lineCount }
     }
@@ -236,7 +259,7 @@ private class PageLayout(val chapter: Chapter, val list: LazyListState) {
 
 @Composable
 private fun ChapterPage(
-    reader: ReaderState, style: PageStyle, narration: StateFlow<NarrationState>, isRead: Boolean, takesFocus: Boolean, send: (AppIntent) -> Unit,
+    reader: ReaderState, style: PageStyle, translation: ShownTranslation?, narration: StateFlow<NarrationState>, isRead: Boolean, takesFocus: Boolean, send: (AppIntent) -> Unit,
 ) {
     val chapter = reader.chapter
     val list = rememberLazyListState(chapter.blockAt(reader.offset))
@@ -285,17 +308,42 @@ private fun ChapterPage(
             itemsIndexed(chapter.blocks) { index, block ->
                 Box(Modifier.widthIn(max = MAX_TEXT_WIDTH + style.margin.dp * 2).fillMaxWidth().padding(horizontal = style.margin.dp)) {
                     val start = chapter.starts[index]
-                    BlockView(
-                        reader.book, block, style,
-                        spoken = spoken?.within(start, start + block.text.length),
-                        onLayout = { page.texts[index] = it },
-                        onTap = if (isRead) ({ send(SpeechIntent.Seek(start + it)) }) else null,
-                    )
+                    val spokenHere = spoken?.within(start, start + block.text.length)
+                    val translated = translation?.page?.blocks?.get(index)
+                    val showsOriginal = translated == null || translation.keepOriginal
+                    if (!showsOriginal) LaunchedEffect(page, index) { page.texts -= index }
+                    Column {
+                        if (showsOriginal) {
+                            BlockView(
+                                reader.book, block, style,
+                                spoken = spokenHere,
+                                onLayout = { page.texts[index] = it },
+                                onTap = if (isRead) ({ send(SpeechIntent.Seek(start + it)) }) else null,
+                            )
+                        }
+                        if (translated != null) {
+                            // Sentences do not match one to one, so the whole paragraph is marked while it is read.
+                            Box(Modifier.alpha(if (showsOriginal) 0.7f else 1f)) {
+                                BlockView(
+                                    reader.book, block.withText(translated), style,
+                                    spoken = translated.indices.takeIf { spokenHere != null && !showsOriginal },
+                                    onLayout = {},
+                                    onTap = if (isRead) ({ send(SpeechIntent.Seek(start)) }) else null,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             item { ChapterEnd(reader, send) }
         }
     }
+}
+
+private fun Block.withText(text: String): Block = when (this) {
+    is Block.Heading -> copy(text = text)
+    is Block.Paragraph -> copy(text = text, spans = emptyList())
+    is Block.Image, Block.Divider -> this
 }
 
 private fun SpeechSegment.within(from: Int, to: Int): IntRange? =

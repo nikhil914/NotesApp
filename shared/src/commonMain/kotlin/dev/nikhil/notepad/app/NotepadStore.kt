@@ -29,6 +29,7 @@ import dev.nikhil.notepad.text.TextExport
 import dev.nikhil.notepad.text.TextMatch
 import dev.nikhil.notepad.text.TextSearch
 import dev.nikhil.notepad.text.play
+import dev.nikhil.notepad.translate.TranslationEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,7 @@ class NotepadStore(
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     bookFormats: List<BookFormat> = emptyList(),
     speech: SpeechSupport = SpeechSupport(),
+    translator: TranslationEngine? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutableState.asStateFlow()
@@ -67,6 +69,7 @@ class NotepadStore(
 
     private val reader = BookReader(mutableState, storage, bookFormats, scope)
     private val aloud = ReadAloud(mutableState, speech, reader, scope, ::changeSettings, ::notify)
+    private val translate = Translate(mutableState, translator, reader, scope, ::changeSettings, ::addText, ::notify)
 
     /** The sentence being read aloud. It changes too often to be part of [state]. */
     val narration: StateFlow<NarrationState> get() = aloud.narration
@@ -194,6 +197,7 @@ class NotepadStore(
             }
             AppIntent.CloseDialog -> {
                 aloud.dialogClosed()
+                translate.dialogClosed()
                 closeDialog()
             }
             is AppIntent.DismissNotice -> mutableState.update { if (it.notice?.id == intent.id) it.copy(notice = null) else it }
@@ -204,6 +208,7 @@ class NotepadStore(
 
             is ReaderIntent -> handle(intent)
             is SpeechIntent -> aloud.handle(intent)
+            is TranslateIntent -> translate.handle(intent)
         }
     }
 
@@ -358,6 +363,14 @@ class NotepadStore(
         untitledCount++
         val title = if (untitledCount == 1) "Untitled" else "Untitled $untitledCount"
         return createTab(newId(), title, Rope.EMPTY, null, current.settings.newFileEncoding, current.settings.newFileLineEnding, null)
+    }
+
+    /** Puts text that is not in any file yet into a new tab. */
+    private fun addText(title: String, text: String) {
+        val settings = current.settings
+        val tab = createTab(newId(), title, Rope.of(text), null, settings.newFileEncoding, settings.newFileLineEnding, null)
+        tab.document.markUnsaved()
+        addTab(tab)
     }
 
     private fun createTab(

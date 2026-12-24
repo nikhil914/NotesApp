@@ -8,6 +8,13 @@ enum class ThemeMode { System, Light, Dark }
 
 enum class EditorFont { Monospace, SansSerif, Serif }
 
+/**
+ * @property target language chosen last, as a code such as `hi`.
+ * @property keepOriginal shows the original text above its translation in books.
+ */
+@Serializable
+data class TranslationSettings(val target: String? = null, val keepOriginal: Boolean = false)
+
 /** Every field has a default, so settings from an older version still load. */
 @Serializable
 data class Settings(
@@ -30,6 +37,7 @@ data class Settings(
     val newFileLineEnding: LineEnding = LineEnding.Lf,
     val page: PageStyle = PageStyle(),
     val narration: NarrationSettings = NarrationSettings(),
+    val translation: TranslationSettings = TranslationSettings(),
 ) {
     fun withFontSize(size: Int): Settings = copy(fontSize = size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE))
 
