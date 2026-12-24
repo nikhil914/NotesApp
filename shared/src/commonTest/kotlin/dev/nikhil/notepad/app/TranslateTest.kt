@@ -30,6 +30,8 @@ class TranslateTest {
         private val onDevice = (installed.toList() + "en").toMutableSet()
         var isOnline = true
         var language: String? = "en"
+        /** Shorter texts do not tell their language. */
+        var clearFrom = 0
         /** When set, a translation waits for it. */
         var gate: CompletableDeferred<Unit>? = null
         val translated = ArrayList<String>()
@@ -39,7 +41,7 @@ class TranslateTest {
         override val credit = "Credit"
         override val privacyNote = ""
         override val megabytesPerLanguage = 30
-        override suspend fun identify(text: String) = language
+        override suspend fun identify(text: String) = language.takeIf { text.length >= clearFrom }
         override suspend fun installed(): Set<String> = onDevice.toSet()
         override suspend fun install(language: String) {
             if (!isOnline) throw TranslationException("No connection.")
@@ -132,6 +134,17 @@ class TranslateTest {
         engine.isOnline = true
         send(store, TranslateIntent.Retry, TranslateIntent.Download)
         assertEquals("hi:one", store.translation.passage?.result)
+    }
+
+    @Test
+    fun theTextAroundASingleWordTellsItsLanguage() = runTest {
+        val store = store(Engine("hi").apply { clearFrom = 10 })
+        send(store, AppIntent.InsertText("some more words\ntrain"), AppIntent.Edit(EditorAction.SelectLine), TranslateIntent.Document)
+        assertEquals("train", store.translation.passage?.text)
+        assertEquals("en", store.translation.from)
+        send(store, AppIntent.CloseDialog, AppIntent.OpenFiles, TranslateIntent.Text("words"))
+        assertEquals("en", store.translation.from)
+        send(store, AppIntent.CloseDialog, ReaderIntent.CloseBook)
     }
 
     @Test
