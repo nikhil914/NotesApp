@@ -1,0 +1,91 @@
+== typed
+content-desc="Close the book"
+text="How to Do Great Work"
+content-desc="Read aloud"
+content-desc="Add bookmark"
+content-desc="Page look"
+content-desc="Contents and bookmarks"
+text="How to Do Great Work"
+text="paulgraham.com"
+text="July 2023"
+text="If you collected lists of techniques for doing great work in a lot of different fields, what would the intersection look like? I decided to find out by ma
+text="The following recipe assumes you're very ambitious."
+text="The first step is to decide what to work on. The work you choose needs to have three qualities: it has to be something you have a natural aptitude for, th
+text="0%"
+== article
+content-desc="Close the book"
+text="Inside Lucid’s factory, where luxury EVs and robotaxis are born side by side"
+content-desc="Read aloud"
+content-desc="Add bookmark"
+content-desc="Page look"
+content-desc="Contents and bookmarks"
+text="Inside Lucid’s factory, where luxury EVs and robotaxis are born side by side"
+text="Kirsten Korosec, TechCrunch"
+text="The Lucid Gravity robotaxi begins its life much like its regular EV sibling: as a 15-ton aluminum coil sitting among dozens of its brethren lined up in ne
+text="The two versions of the Gravity have different destinations — one will end up in someone’s driveway; the other will be part of Uber’s future robotaxi serv
+text="0%"
+== book
+content-desc="Close the book"
+text="Pride and prejudice"
+text="Pride and prejudice"
+content-desc="Read aloud"
+content-desc="Add bookmark"
+content-desc="Page look"
+content-desc="Contents and bookmarks"
+text="Pride and prejudice"
+text="gutenberg.org"
+text="*** START OF THE PROJECT GUTENBERG EBOOK 1342 ***"
+text="PREFACE.&#10;List of Illustrations.&#10;Chapter: I., II., III., IV., V., VI., VII., VIII., IX., X., XI., XII., XIII., XIV., XV., XVI., XVII., XVIII., XIX.
+content-desc="Previous chapter"
+text="0% of the book, chapter 1 of 64"
+content-desc="Next chapter"
+== bad
+text="Open web page"
+text="https://nosuchhost.example/page"
+content-desc="Web address"
+text="Could not reach nosuchhost.example. Check the address and your connection."
+text="Cancel"
+text="Open"
+== bad2
+text="Open web page"
+text="https://nosuchhost.example/page"
+content-desc="Web address"
+text="Could not reach nosuchhost.example. Check the address and your connection."
+text="Cancel"
+text="Open"
+== restored
+content-desc="Close the book"
+text="Pride and prejudice"
+text="Pride and prejudice"
+content-desc="Read aloud"
+content-desc="Add bookmark"
+content-desc="Page look"
+content-desc="Contents and bookmarks"
+text="Pride and prejudice"
+text="gutenberg.org"
+text="*** START OF THE PROJECT GUTENBERG EBOOK 1342 ***"
+text="PREFACE.&#10;List of Illustrations.&#10;Chapter: I., II., III., IV., V., VI., VII., VIII., IX., X., XI., XII., XIII., XIV., XV., XVI., XVII., XVIII., XIX.
+content-desc="Previous chapter"
+text="0% of the book, chapter 1 of 64"
+content-desc="Next chapter"
+== recent
+text="Recent files"
+text="Pride and prejudice.epub"
+text="www.gutenberg.org/files/1342/1342-h/1342-h.htm"
+text="Inside Lucid’s factory, where luxury EVs and robotaxis are born side by side.epub"
+text="techcrunch.com/2026/12/23/inside-lucids-race-to-mass-produce-robotaxis-for-uber/"
+text="How to Do Great Work.epub"
+text="paulgraham.com/greatwork.html"
+text="Clear list"
+text="Close"
+== offline
+content-desc="Close the book"
+text="Inside Lucid’s factory, where luxury EVs and robotaxis are born side by side"
+content-desc="Read aloud"
+content-desc="Add bookmark"
+content-desc="Page look"
+content-desc="Contents and bookmarks"
+text="The Lucid Gravity robotaxi begins its life much like its regular EV sibling: as a 15-ton aluminum coil sitting among dozens of its brethren lined up in ne
+text="The two versions of the Gravity have different destinations — one will end up in someone’s driveway; the other will be part of Uber’s future robotaxi serv
+text="The raw aluminum coils are routed through a Schuler laser blanking system and then into a stamping press, where their identities diverge slightly but perm
+text="4%"
