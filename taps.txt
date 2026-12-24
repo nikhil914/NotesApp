@@ -1,0 +1,22 @@
+moby.azw3 id 1000000016
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+Next chapter -> 1006 1799
+More -> 1006 171
+Translate with Google -> 733 439
+Choose -> 646 879
+Hindi -> 235 1393
+Download -> 439 1123
+wait Show the original: 1
+wait text="Powered by Google Translate": 2
+chapter took 9 s
+Change -> 683 306
+Show the original -> 471 1033
+Close -> 273 1180
+Translate -> 880 986
+Close -> 839 1264
+Next chapter -> 1006 1799
+Show original -> 921 306
