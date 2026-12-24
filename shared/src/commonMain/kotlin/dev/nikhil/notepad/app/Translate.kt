@@ -44,6 +44,12 @@ class Passage(val text: String, val origin: PassageOrigin?) {
 class TranslatedPage(val bookId: String, val chapter: Chapter) {
     val blocks = mutableStateMapOf<Int, String>()
     var isComplete by mutableStateOf(false)
+
+    /** An edited chapter is a new one. Only the paragraphs that changed have to be translated again. */
+    fun takeFrom(old: TranslatedPage) {
+        val known = old.blocks.entries.associate { (index, translation) -> old.chapter.blocks[index].text to translation }
+        chapter.blocks.forEachIndexed { index, block -> known[block.text]?.let { blocks[index] = it } }
+    }
 }
 
 sealed interface TranslationPhase {
@@ -267,9 +273,12 @@ internal class Translate(
         if (book.asPages) reader.showPages(false)
         bookJob?.cancel()
         bookJob = scope.launch {
+            var last: TranslatedPage? = null
             // Follows the reader from chapter to chapter.
             state.map { it.reader }.takeWhile { it?.id == book.id }.map { it!!.chapter }.distinctUntilChanged().collectLatest { chapter ->
                 val page = TranslatedPage(book.id, chapter)
+                last?.let(page::takeFrom)
+                last = page
                 change { it.copy(page = page) }
                 try {
                     translate(page, translator(engine), from, to)
@@ -285,7 +294,7 @@ internal class Translate(
     /** Starts with what is on screen, also when the user scrolls in the meantime. */
     private suspend fun translate(page: TranslatedPage, translator: LineTranslator, from: String, to: String) {
         val chapter = page.chapter
-        val waiting = chapter.blocks.indices.filterTo(ArrayList()) { chapter.blocks[it].isTranslatable }
+        val waiting = chapter.blocks.indices.filterTo(ArrayList()) { chapter.blocks[it].isTranslatable && it !in page.blocks }
         while (waiting.isNotEmpty()) {
             val here = state.value.reader?.takeIf { it.chapter === chapter }?.let { chapter.blockAt(it.offset) } ?: 0
             val index = waiting.firstOrNull { it >= here } ?: waiting.last()
