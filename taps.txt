@@ -1,0 +1,15 @@
+Trip.txt id 1000000017
+View -> 340 297
+Translate with Google -> 503 517
+Choose -> 646 942
+Hindi -> 235 1576
+Download -> 439 1186
+wait Open in a new tab: 3
+Hindi -> 627 408
+Back -> 842 1699
+Open in a new tab -> 481 1552
+Trip.txt id 1000000017
+Translate -> 576 444
+wait text="Replace": 1
+Replace -> 789 1264
+Undo -> 774 297
