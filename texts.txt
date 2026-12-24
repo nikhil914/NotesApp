@@ -1,0 +1,10 @@
+== view
+text="Zoom"
+text="Word wrap"
+text="Line numbers"
+text="Show spaces and tabs"
+text="Read as book"
+text="Read aloud"
+text="Voices…"
+text="Translate with Google…"
+text="Toolbar"

@@ -1,0 +1,60 @@
+12-24 09:38:07.763  1729  4367 I GmsDebugLogger: [30] [VisionOcr.optional:263237100000],[TfliteDynamiteDynamite.integ:260580502100800],[MlkitOcrCommon.optional:263237100800]
+12-24 09:38:10.664   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:10.666   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:10.666   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:13.457  1729  4964 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2632379260800+mlkit.ocr.common+tflite_dynamite+vision.ocr
+12-24 09:38:13.463  1729  4964 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionOcr.optional:263237100000:permitMetered, TfliteDynamiteDynamite.integ:260580502100800:permitMetered, MlkitOcrCommon.optional:263237100800:permitMetered].
+12-24 09:38:13.464  1729  4964 I GmsDebugLogger: [30] [VisionOcr.optional:263237100000],[TfliteDynamiteDynamite.integ:260580502100800],[MlkitOcrCommon.optional:263237100800]
+12-24 09:38:13.994   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:13.996   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:13.996   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:17.174   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:17.174   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:17.175   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:20.409   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:20.410   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:20.411   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:20.849   672   787 D ActivityManager: freezing 2218 com.android.localtransport
+12-24 09:38:21.783  1787  3374 E DatabaseUtils: 	at android.content.ContentProvider$Transport.query(ContentProvider.java:303)
+12-24 09:38:23.293  1729  4224 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2632379260800+mlkit.ocr.common+tflite_dynamite+vision.ocr
+12-24 09:38:23.299  1729  4224 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionOcr.optional:263237100000:permitMetered, TfliteDynamiteDynamite.integ:260580502100800:permitMetered, MlkitOcrCommon.optional:263237100800:permitMetered].
+12-24 09:38:23.299  1729  4224 I GmsDebugLogger: [30] [VisionOcr.optional:263237100000],[TfliteDynamiteDynamite.integ:260580502100800],[MlkitOcrCommon.optional:263237100800]
+12-24 09:38:23.570   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:23.573   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:23.574   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:26.694   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:26.694   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:26.694   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:29.747   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:29.747   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:29.748   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:32.824   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:32.824   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:32.824   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:33.320  1729  4541 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2632379260800+mlkit.ocr.common+tflite_dynamite+vision.ocr
+12-24 09:38:33.324  1729  4541 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionOcr.optional:263237100000:permitMetered, TfliteDynamiteDynamite.integ:260580502100800:permitMetered, MlkitOcrCommon.optional:263237100800:permitMetered].
+12-24 09:38:33.324  1729  4541 I GmsDebugLogger: [30] [VisionOcr.optional:263237100000],[TfliteDynamiteDynamite.integ:260580502100800],[MlkitOcrCommon.optional:263237100800]
+12-24 09:38:35.878   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:35.879   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:35.879   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:38.942   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:38.942   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:38.942   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:42.006   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:42.007   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:42.007   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:45.067   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:45.067   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:45.067   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:48.141   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:48.142   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:48.142   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:51.336   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:51.338   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:51.338   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:54.395   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:54.395   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:54.395   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:57.458   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.2::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:57.458   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.1::INfc/default in either framework or device VINTF manifest.
+12-24 09:38:57.458   293   293 I hwservicemanager: getTransport: Cannot find entry android.hardware.nfc@1.0::INfc/default in either framework or device VINTF manifest.

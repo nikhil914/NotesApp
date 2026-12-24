@@ -1,0 +1,4 @@
+-rw-r--r-- 1 runner runner 53748609 Dec 24 09:34 androidApp/build/outputs/mapping/release/mapping.txt
+
+jar verified.
+
