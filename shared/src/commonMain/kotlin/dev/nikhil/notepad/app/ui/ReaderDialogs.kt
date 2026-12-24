@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -161,6 +162,7 @@ internal fun NoteDialog(reader: ReaderState, close: () -> Unit, send: (AppIntent
             TextButton(close) { Text("Cancel") }
             Button({ send(ReaderIntent.SaveNote(note.text)) }, enabled = note.text.isNotBlank() || saved.isNotEmpty()) { Text("Save") }
         },
+        properties = typingDialog,
     ) {
         Text(
             reader.selectedText.replace('\n', ' '),
@@ -192,6 +194,7 @@ internal fun EditParagraphDialog(reader: ReaderState, block: Int, close: () -> U
             TextButton(close) { Text("Cancel") }
             Button({ send(ReaderIntent.SaveParagraph(block, text.text.trim())) }, enabled = text.text.trim() != current) { Text("Save") }
         },
+        properties = typingDialog,
     ) {
         TextArea(text, { text = it }, "Empty removes the paragraph", MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Serif))
         Hint("Only the app shows your change. The book file stays as it is.")
@@ -199,14 +202,14 @@ internal fun EditParagraphDialog(reader: ReaderState, block: Int, close: () -> U
 }
 
 @Composable
-private fun TextArea(value: TextFieldValue, onChange: (TextFieldValue) -> Unit, placeholder: String, style: TextStyle) {
+private fun ColumnScope.TextArea(value: TextFieldValue, onChange: (TextFieldValue) -> Unit, placeholder: String, style: TextStyle) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     val colors = MaterialTheme.colorScheme
     BasicTextField(
         value,
         onChange,
-        Modifier.padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 96.dp, max = 320.dp).focusRequester(focus).semantics { contentDescription = placeholder },
+        Modifier.weight(1f, fill = false).padding(horizontal = 24.dp).fillMaxWidth().heightIn(min = 96.dp, max = 320.dp).focusRequester(focus).semantics { contentDescription = placeholder },
         textStyle = style.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
