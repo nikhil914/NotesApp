@@ -408,7 +408,7 @@ internal class BookReader(
 
     private companion object {
         const val PREVIEW_LENGTH = 90
-        const val PREVIEW_BEFORE = 30
+        const val PREVIEW_BEFORE = 18
         const val MAX_FOUND = 500
         const val SAVE_DELAY_MILLIS = 1_000L
     }
