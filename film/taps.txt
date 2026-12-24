@@ -12,3 +12,5 @@ Read aloud -> 658 171
 Pause -> 933 736
 Play -> 933 736
 Stop reading -> 1001 1536
+View -> 340 297
+About -> 499 1773

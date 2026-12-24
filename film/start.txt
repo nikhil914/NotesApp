@@ -2,6 +2,6 @@ Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=ap
 Status: ok
 LaunchState: COLD
 Activity: dev.nikhil.notepad/.android.MainActivity
-TotalTime: 1779
-WaitTime: 1781
+TotalTime: 2322
+WaitTime: 2341
 Complete
