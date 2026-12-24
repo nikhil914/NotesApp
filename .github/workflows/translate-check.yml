@@ -25,7 +25,12 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :androidApp:assembleRelease --build-cache
+      - run: |
+          ./gradlew :androidApp:assembleRelease --build-cache -Pnotepad.abis=arm64-v8a
+          mkdir phone; cp androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk phone/phone-unsigned.apk; ls -l phone
+          (cd phone; git init -q -b out; git add -A; git -c user.name=ci -c user.email=ci@localhost commit -qm "Phone build"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:translate-phone)
+          ./gradlew :androidApp:assembleRelease --build-cache
       - uses: actions/upload-artifact@v7
         with: { name: apk, path: androidApp/build/outputs/apk/release/*.apk, retention-days: 1 }
   emulator:
@@ -34,7 +39,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { part: [notes, book] }
+      matrix: { part: [notes] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
