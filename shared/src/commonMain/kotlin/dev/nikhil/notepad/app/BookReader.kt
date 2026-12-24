@@ -339,7 +339,9 @@ internal class BookReader(
     }
 
     private fun foundPlace(chapter: Int, text: String, match: TextMatch): FoundPlace {
-        val from = maxOf(0, match.start - PREVIEW_BEFORE)
+        // Starts with a whole word.
+        val near = maxOf(0, match.start - PREVIEW_BEFORE)
+        val from = if (near == 0) 0 else (near..match.start).firstOrNull { text[it - 1].isWhitespace() } ?: near
         val preview = text.substring(from, minOf(text.length, match.end + PREVIEW_LENGTH)).replace('\n', ' ')
         return FoundPlace(BookPlace(chapter, match.start), match.end, preview, match.start - from until match.end - from)
     }

@@ -55,7 +55,7 @@ private fun selectionActions(reader: ReaderState, canReadAloud: Boolean, copy: (
 internal fun SelectionMenu(page: PageLayout, range: TextMatch, reader: ReaderState, canReadAloud: Boolean, copy: () -> Unit, send: (AppIntent) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        Modifier.beside(page, range).padding(8.dp).widthIn(max = 400.dp).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium),
+        Modifier.beside(page, range).padding(8.dp).widthIn(max = 480.dp).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         color = colors.surfaceContainerHigh,
         shadowElevation = 6.dp,
