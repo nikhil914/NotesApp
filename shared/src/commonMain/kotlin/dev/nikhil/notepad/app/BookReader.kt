@@ -346,10 +346,16 @@ internal class BookReader(
         return FoundPlace(BookPlace(chapter, match.start), match.end, preview, match.start - from until match.end - from)
     }
 
-    /** The whole book with the user's changes, as an EPUB file. */
+    /** The whole book with the user's changes, as an EPUB file. Null when the book was closed before it was done. */
     suspend fun export(modifiedAt: String): ByteArray? {
         val reader = current ?: return null
-        return withContext(worker) { EpubWriter.write(reader.book, "urn:noteread:${reader.id}", modifiedAt) { load(reader.book, it, reader.edits) } }
+        val bytes = try {
+            withContext(worker) { EpubWriter.write(reader.book, "urn:noteread:${reader.id}", modifiedAt) { load(reader.book, it, reader.edits) } }
+        } catch (error: BookFormatException) {
+            throw FileAccessException(error.message.orEmpty(), error)
+        }
+        // A book that was closed in the meantime may have given only part of its text.
+        return bytes.takeIf { current?.book === reader.book }
     }
 
     fun delete(bookmark: BookBookmark) = change { it.copy(bookmarks = it.bookmarks - bookmark) }
