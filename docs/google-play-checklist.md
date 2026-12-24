@@ -2,9 +2,9 @@
 
 In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 
-> **Before the first upload:** the package name `dev.nikhil.notepad` can never be changed or used again once a bundle with
-> it is uploaded. The app is called NoteRead, but this name stays visible in its store address. If you want another
-> one, such as `dev.nikhil.noteread`, say so before step 4.
+> **Before the first upload:** the package name `com.redbrickdev.NoteRead` can never be changed or used again once a bundle with
+> it is uploaded, and it is visible in the store address. Do not upload the bundle of version 1.1.0, which still has the
+> old name.
 
 ## A. Before Play Console
 
@@ -19,8 +19,8 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 2. **Add four secrets** at https://github.com/nikhil914/NotesApp/settings/secrets/actions:
    `RELEASE_KEYSTORE_BASE64` (paste the clipboard), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` (`upload`) and
    `RELEASE_KEY_PASSWORD` (the same password, unless you chose another).
-3. **Merge the pull request.** This publishes version 1.1.0 on GitHub. A few minutes later
-   https://github.com/nikhil914/NotesApp/releases has `noteread-v1.1.0.aab` for step 7.
+3. **Merge the pull request.** This publishes version 1.1.1 on GitHub. A few minutes later
+   https://github.com/nikhil914/NotesApp/releases has `noteread-v1.1.1.aab` for step 7.
 
 ## B. Create the app
 
@@ -51,7 +51,7 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 ## C. First upload, internal testing
 
 7. Test and release > Testing > **Internal testing** > Create release. Accept Play App Signing. Upload
-   `noteread-v1.1.0.aab`. Release name: `1.1.0`. Release notes:
+   `noteread-v1.1.1.aab`. Release name: `1.1.1`. Release notes:
 
    ```
    <en-US>
