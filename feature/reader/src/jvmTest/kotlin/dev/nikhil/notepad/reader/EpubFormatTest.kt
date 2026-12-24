@@ -120,6 +120,34 @@ class EpubFormatTest {
     }
 
     @Test
+    fun writesABookThatItCanReadAgain() = runTest {
+        val nav = """<html xmlns:epub="x"><body><nav epub:type="toc"><ol><li><a href="text/one.xhtml">Chapter &lt;One&gt;</a></li>
+            <li><a href="text/two.xhtml#a">Chapter Two</a><ol><li><a href="text/two.xhtml#b">Half</a></li></ol></li></ol></nav></body></html>"""
+        val png = "\u0089PNG".map { it.code.toByte() }.toByteArray()
+        val files = threePages.filterNot { it.first.endsWith(".png") }.toTypedArray()
+        val opened = format.open("storm.epub", zip(*files, "OEBPS/book.opf" to opf("""$items<item id="n" href="nav.xhtml" properties="nav"/>""", spine), "OEBPS/nav.xhtml" to nav))
+        val source = object : Book by opened {
+            override suspend fun image(path: String) = png
+        }
+        val bytes = EpubWriter.write(source, "id", "2026-01-31T08:00:00Z") { index ->
+            source.chapter(index).let { if (index == 1) it.withTexts(mapOf(3 to "Tom & <Jerry>\nran.")) else it }
+        }
+        val entries = java.util.zip.ZipInputStream(bytes.inputStream()).use { zip -> generateSequence { zip.nextEntry }.onEach { zip.readBytes() }.map { it.name }.toList() }
+        assertEquals("mimetype", entries.first())
+        assertTrue(format.accepts("renamed", bytes))
+
+        // Only one book is open at a time, so this has to be read before the copy takes its place.
+        val unchanged = source.chapter(1).blocks.dropLast(1)
+        val copy = format.open("copy.epub", bytes)
+        assertEquals(listOf(source.title, source.authors, source.language), listOf(copy.title, copy.authors, copy.language))
+        assertEquals(source.chapters.map { it.title to it.depth }, copy.chapters.map { it.title to it.depth })
+        assertContentEquals(png, copy.image(assertIs<Block.Image>(copy.chapter(0).blocks.single()).path))
+        assertEquals(unchanged, copy.chapter(1).blocks.dropLast(1))
+        assertEquals("Tom & <Jerry>\nran.", copy.chapter(1).blocks.last().text)
+        assertEquals(ParagraphKind.Quote, assertIs<Block.Paragraph>(copy.chapter(1).blocks.last()).kind)
+    }
+
+    @Test
     fun leavesOtherFilesAlone() {
         assertFalse(format.accepts("notes.txt", "Hello".encodeToByteArray()))
         assertFalse(format.accepts("files.zip", zip("a.txt" to "x".repeat(100))))

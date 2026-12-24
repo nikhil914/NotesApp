@@ -40,13 +40,15 @@ internal object Icons {
     val SkipForward = icon("SkipForward", "M5 6V18L14 12ZM18 6V18")
     val Speaker = icon("Speaker", "M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5ZM15.5 9A4.5 4.5 0 0 1 15.5 15M18 6.5A8 8 0 0 1 18 17.5")
     val Voice = icon("Voice", "M12 4A4 4 0 1 1 12 12A4 4 0 1 1 12 4M5 20C5 16.5 8 15 12 15S19 16.5 19 20")
+    val Translate = icon("Translate", "M3 6H13M8 4V6M11 6C10 11 7 14 3 16M5.5 9.5C7 12.5 9.5 14.5 12 15.5M12 20L16.5 10L21 20M13.6 16.5H19.4")
     val Timer = icon("Timer", "M12 6A7 7 0 1 1 12 20A7 7 0 1 1 12 6M12 9.5V13L14.5 14.5M9.5 3H14.5")
     val Bookmark = icon("Bookmark", "M7 4H17V20L12 16L7 20Z")
     val BookmarkSet = icon("BookmarkSet", "M7 4H17V20L12 16L7 20Z", isFilled = true)
+    val Copy = icon("Copy", "M9 8H20V21H9ZM5 16H4V3H15V4")
+    val Pen = icon("Pen", "M4 20L5 15L16 4L20 8L9 19ZM13.5 6.5L17.5 10.5")
+    val Note = icon("Note", "M4 5H20V16H13L8 20V16H4ZM8 9H16M8 12H13")
+    val More = icon("More", "M12 5H12.1M12 12H12.1M12 19H12.1")
     val Contents = icon("Contents", "M4 6H4.1M8 6H20M4 12H4.1M8 12H20M4 18H4.1M8 18H20")
-    val Page = icon("Page", "M6 3H14L19 8V21H6ZM14 3V8H19")
-    val Paragraphs = icon("Paragraphs", "M4 5H20M4 9H20M4 13H14M4 18H20")
-    val Letters = icon("Letters", "M3 18L8 6L13 18M4.8 14H11.2M20.5 12V18M20.5 15A2.8 3 0 1 1 14.9 15A2.8 3 0 1 1 20.5 15")
 
     private fun icon(name: String, path: String, autoMirror: Boolean = false, isFilled: Boolean = false): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = autoMirror).addPath(

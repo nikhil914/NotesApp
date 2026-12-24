@@ -23,6 +23,9 @@ READ
 • Opens EPUB, PDF, MOBI and AZW3 books without copy protection, and any text file as a book
 • PDF as text that fits your screen, or as the original pages
 • Chapters, bookmarks, reading progress and four page themes
+• Highlight text in four colours, add notes, and search the whole book
+• Fix or rewrite a paragraph, and save the changed book as an EPUB copy
+• Share a link from your browser to read the web page as a book, without ads and menus. Some sites do not allow it
 
 LISTEN
 • Have a selection, a note or a whole book read aloud, with the sentence highlighted
@@ -30,7 +33,12 @@ LISTEN
 • Speed, skip and a sleep timer. Reading goes on with the screen off
 • Or use your phone's own voices, or your ElevenLabs voices with your own key
 
+TRANSLATE
+• Translate a selection, a note or a whole book between 59 languages, with the original text beside it if you like
+• Works offline once a language is downloaded (about 30 MB each)
+• Translations are powered by Google Translate (https://cloud.google.com/translate)
+
 PRIVATE
-Your files stay on your device, and the app only opens what you choose. It goes online only to download the voices, or to use ElevenLabs if you add your key.
+Your files stay on your device, and the app only opens what you choose. It goes online only to download voices and languages, to open web pages you choose, or to use ElevenLabs if you add your key. If you translate, Google receives usage figures, but not your text.
 
 Scanned PDFs can be viewed but not read aloud. Books with copy protection and PDFs with a password do not open.

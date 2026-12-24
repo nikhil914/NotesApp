@@ -8,6 +8,7 @@ import dev.nikhil.notepad.narrator.IosAudioOutput
 import dev.nikhil.notepad.narrator.IosDeviceVoices
 import dev.nikhil.notepad.narrator.IosHttpCaller
 import dev.nikhil.notepad.narrator.SynthesizedSpeech
+import dev.nikhil.notepad.reader.IosWebSource
 import dev.nikhil.notepad.reader.PdfKitEngine
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -79,6 +80,7 @@ private fun iosPlatform(): AppPlatform {
         share = ::shareText,
         speech = iosSpeech(support),
         pdf = PdfKitEngine(),
+        web = IosWebSource(),
     )
 }
 

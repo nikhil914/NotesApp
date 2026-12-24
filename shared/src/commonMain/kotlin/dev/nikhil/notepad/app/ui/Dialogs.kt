@@ -47,6 +47,7 @@ import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.FoundLine
+import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.text.Languages
@@ -65,10 +66,15 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         AppDialog.Licences -> LicencesDialog(close)
         AppDialog.GoToLine -> GoToLineDialog(state, close, send)
         AppDialog.RecentFiles -> RecentFilesDialog(state, close, send)
+        is AppDialog.OpenWebPage -> WebPageDialog(dialog, close, send)
         AppDialog.SearchOpenFiles -> SearchDialog(state, close, send)
         AppDialog.Voices -> VoicesDialog(state.speech, narration, close, send)
+        AppDialog.Translate -> TranslateDialog(state, close, send)
         AppDialog.BookContents -> state.reader?.let { ContentsDialog(it, close, send) }
         AppDialog.PageLook -> PageLookDialog(state.settings.page, close, send)
+        AppDialog.SearchBook -> state.reader?.let { SearchBookDialog(it, close, send) }
+        AppDialog.BookNote -> state.reader?.let { NoteDialog(it, close, send) }
+        is AppDialog.EditParagraph -> state.reader?.let { EditParagraphDialog(it, dialog.block, close, send) }
         AppDialog.Macros -> MacrosDialog(state, close, send)
         AppDialog.ChooseLanguage -> ChoiceDialog("Language", close) {
             for (language in Languages.all) {
@@ -252,11 +258,14 @@ private fun RecentFilesDialog(state: AppState, close: () -> Unit, send: (AppInte
         if (state.recentFiles.isEmpty()) Hint("Files you open or save appear here.")
         LazyColumn {
             items(state.recentFiles) { recent ->
-                Choice(recent.file.name, detail = recent.file.location.takeUnless { "://" in it }) { send(AppIntent.OpenFile(recent.file)) }
+                Choice(recent.file.name, detail = placeOf(recent.file)) { send(AppIntent.OpenFile(recent.file)) }
             }
         }
     }
 }
+
+/** Web pages show their address. Android's own addresses mean nothing to people. */
+private fun placeOf(file: FileRef): String? = file.location.removePrefix("https://").takeUnless { "://" in it }
 
 @Composable
 private fun SearchDialog(state: AppState, close: () -> Unit, send: (AppIntent) -> Unit) {
@@ -290,16 +299,21 @@ private fun SearchDialog(state: AppState, close: () -> Unit, send: (AppIntent) -
 }
 
 @Composable
-private fun FoundRow(found: FoundLine, onClick: () -> Unit) {
+private fun FoundRow(found: FoundLine, onClick: () -> Unit) =
+    MatchRow(found.preview, found.previewMatch, "${found.tabTitle}, line ${grouped(found.line)}", FontFamily.Monospace, onClick)
+
+/** A line of text with the match in it, and where it is. */
+@Composable
+internal fun MatchRow(line: String, match: IntRange, place: String, font: FontFamily, onClick: () -> Unit) {
     val mark = SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
     val preview = buildAnnotatedString {
-        append(found.preview)
-        if (!found.previewMatch.isEmpty()) addStyle(mark, found.previewMatch.first, found.previewMatch.last + 1)
+        append(line)
+        if (!match.isEmpty()) addStyle(mark, match.first, match.last + 1)
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 6.dp)) {
-        Text(preview, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(preview, style = MaterialTheme.typography.bodyMedium, fontFamily = font, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            "${found.tabTitle}, line ${grouped(found.line)}",
+            place,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

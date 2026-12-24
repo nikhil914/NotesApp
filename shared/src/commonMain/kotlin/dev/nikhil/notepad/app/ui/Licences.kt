@@ -29,6 +29,9 @@ BSD licences
 
 Portions of this software are copyright (c) The FreeType Project (https://freetype.org). All rights reserved.
 
+Google
+• Translations are made by Google Translate through ML Kit (https://developers.google.com/ml-kit/terms). This service may contain translations powered by Google. Google disclaims all warranties related to the translations, express or implied, including any warranties of accuracy, reliability, and any implied warranties of merchantability, fitness for a particular purpose and noninfringement.
+
 OpenRAIL-M
 • The natural voices are the Supertonic 3 model by Supertone, downloaded separately. Its licence and rules for use are at https://huggingface.co/Supertone/supertonic-3"""
 

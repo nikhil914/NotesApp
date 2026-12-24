@@ -44,15 +44,20 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             fileAssociation(mimeType = "text/plain", extension = "txt", description = "Text document")
             packageName = "NoteRead"
-            packageVersion = "1.0.0"
+            packageVersion = "1.1.0"
             description = "A simple text editor with power tools"
+            vendor = "nikhil914"
             // Used by the native file dialogs, and by downloads over HTTPS.
             modules("jdk.unsupported", "jdk.security.auth", "jdk.crypto.ec")
 
             windows {
                 iconFile.set(project.file("icons/notepad.ico"))
                 menu = true
+                menuGroup = "NoteRead"
                 shortcut = true
+                dirChooser = true
+                // Installs without administrator rights.
+                perUserInstall = true
                 // Lets a newer installer replace an older version. Never change it.
                 upgradeUuid = "663c2bb0-1f79-41e7-bb07-08608ed298ff"
             }

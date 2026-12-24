@@ -10,6 +10,9 @@ import dev.nikhil.notepad.data.Settings
 import dev.nikhil.notepad.data.withOpened
 import dev.nikhil.notepad.narrator.NarrationState
 import dev.nikhil.notepad.reader.BookFormat
+import dev.nikhil.notepad.reader.WebBooks
+import dev.nikhil.notepad.reader.WebException
+import dev.nikhil.notepad.reader.webAddress
 import dev.nikhil.notepad.text.Caret
 import dev.nikhil.notepad.text.EditingRules
 import dev.nikhil.notepad.text.Language
@@ -29,6 +32,7 @@ import dev.nikhil.notepad.text.TextExport
 import dev.nikhil.notepad.text.TextMatch
 import dev.nikhil.notepad.text.TextSearch
 import dev.nikhil.notepad.text.play
+import dev.nikhil.notepad.translate.TranslationEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,14 +63,17 @@ class NotepadStore(
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     bookFormats: List<BookFormat> = emptyList(),
     speech: SpeechSupport = SpeechSupport(),
+    translator: TranslationEngine? = null,
+    private val web: WebBooks? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     val canShare: Boolean get() = share != null
 
-    private val reader = BookReader(mutableState, storage, bookFormats, scope)
+    private val reader = BookReader(mutableState, storage, bookFormats, scope, worker)
     private val aloud = ReadAloud(mutableState, speech, reader, scope, ::changeSettings, ::notify)
+    private val translate = Translate(mutableState, translator, reader, scope, ::changeSettings, ::addText, ::notify)
 
     /** The sentence being read aloud. It changes too often to be part of [state]. */
     val narration: StateFlow<NarrationState> get() = aloud.narration
@@ -77,6 +84,7 @@ class NotepadStore(
     private var isPlayingMacro = false
     private var autosave: Job? = null
     private var findJob: Job? = null
+    private var webJob: Job? = null
     private var findOrigin = 0
     private var untitledCount = 0
     private var noticeCount = 0L
@@ -116,6 +124,8 @@ class NotepadStore(
             AppIntent.NewTab -> addTab(newTab())
             AppIntent.OpenFiles -> files.pickToOpen().forEach { open(it) }
             is AppIntent.OpenFile -> open(intent.file)
+            is AppIntent.OpenWebPage -> openWebPage(intent.address)
+            is AppIntent.OpenSharedText -> openSharedText(intent.text)
             AppIntent.Save -> current.currentTab?.let { save(it) }
             AppIntent.SaveAs -> current.currentTab?.let { save(it, saveAs = true) }
             AppIntent.SaveAll -> current.tabs.filter { it.isModified && !it.isBlank }.forEach { save(it) }
@@ -193,7 +203,9 @@ class NotepadStore(
                 it.copy(dialog = intent.dialog, searchResults = if (intent.dialog == AppDialog.SearchOpenFiles) null else it.searchResults)
             }
             AppIntent.CloseDialog -> {
+                if (current.dialog is AppDialog.OpenWebPage) webJob?.cancel()
                 aloud.dialogClosed()
+                translate.dialogClosed()
                 closeDialog()
             }
             is AppIntent.DismissNotice -> mutableState.update { if (it.notice?.id == intent.id) it.copy(notice = null) else it }
@@ -204,6 +216,7 @@ class NotepadStore(
 
             is ReaderIntent -> handle(intent)
             is SpeechIntent -> aloud.handle(intent)
+            is TranslateIntent -> translate.handle(intent)
         }
     }
 
@@ -224,10 +237,100 @@ class NotepadStore(
                 aloud.chapterTurned()
             }
             is ReaderIntent.Moved -> reader.moved(intent.offset, intent.isAtEnd)
+            is ReaderIntent.Select -> reader.select(intent.range)
+            ReaderIntent.ReadFromSelection -> readFromSelection()
             is ReaderIntent.ShowPages -> reader.showPages(intent.asPages)
             ReaderIntent.ToggleBookmark -> reader.toggleBookmark()
             is ReaderIntent.DeleteBookmark -> reader.delete(intent.bookmark)
+            is ReaderIntent.Highlight -> reader.highlight(color = intent.color)
+            ReaderIntent.RemoveHighlight -> reader.removeHighlight()
+            is ReaderIntent.SaveNote -> {
+                closeDialog()
+                reader.highlight(note = intent.text)
+            }
+            is ReaderIntent.DeleteHighlight -> reader.delete(intent.highlight)
+            ReaderIntent.EditSelection -> editSelection()
+            is ReaderIntent.SaveParagraph -> {
+                closeDialog()
+                changeBook((current.reader ?: return).chapterIndex) { reader.setText(it, intent.block, intent.text) }
+            }
+            is ReaderIntent.UndoEdit -> changeBook(intent.edit.chapter) { reader.undo(intent.edit) }
+            is ReaderIntent.ShowEdit -> {
+                closeDialog()
+                reader.show(intent.edit)
+                aloud.chapterTurned()
+            }
+            is ReaderIntent.SearchBook -> reader.search(intent.query)
+            is ReaderIntent.ShowFound -> {
+                closeDialog()
+                reader.goTo(intent.found.place, intent.found.end)
+                aloud.chapterTurned()
+            }
+            ReaderIntent.ExportNotes -> current.reader?.let { book ->
+                closeDialog()
+                export("${fileName(book.book.title)} notes.md") { notesText(book).encodeToByteArray() }
+            }
+            ReaderIntent.ExportBook -> current.reader?.let { book ->
+                closeDialog()
+                val now = Clock.System.now().toString().substringBefore('.').removeSuffix("Z") + "Z"
+                export("${fileName(book.book.title)} edited.epub") { reader.export(now) }
+            }
             ReaderIntent.CloseBook -> closeBook()
+        }
+    }
+
+    /** The voice reads the new words, or stops when it was paused in the old ones. */
+    private suspend fun changeBook(chapter: Int, change: suspend (chapter: Int) -> Unit) {
+        change(chapter)
+        val source = current.speech.source as? SpeechSource.BookChapter ?: return
+        if (source.chapter != chapter) return
+        val isPlaying = narration.value.isPlaying
+        aloud.stop()
+        if (isPlaying) aloud.handle(SpeechIntent.Start)
+    }
+
+    private suspend fun editSelection() {
+        val book = current.reader ?: return
+        val range = book.selection ?: return
+        val block = book.chapter.blockAt(range.start)
+        if (book.tabId != null) return editInTab(book.tabId, book.chapter.blocks[block].text)
+        if (block != book.chapter.blockAt(range.end - 1)) return notify("Select text in one paragraph to edit it.")
+        mutableState.update { it.copy(dialog = AppDialog.EditParagraph(block)) }
+    }
+
+    /** A document that is read as a book is edited where it was written. */
+    private suspend fun editInTab(tabId: String, paragraph: String) {
+        closeBook()
+        val tab = current.tab(tabId) ?: return
+        select(tab.id, current.focusedPane)
+        // The reader joins lines that were wrapped by hand, so any space may be a line break here.
+        val words = paragraph.split(' ', '\n').filter { it.isNotEmpty() }.take(MAX_LOOKUP_WORDS)
+        val text = tab.document.text.toString()
+        val match = withContext(worker) { Regex(words.joinToString("\\s+") { Regex.escape(it) }).find(text) } ?: return
+        current.currentView?.show(TextMatch(match.range.first, match.range.last + 1))
+    }
+
+    private suspend fun export(name: String, content: suspend () -> ByteArray?) {
+        val target = files.pickToSave(name) ?: return
+        mutableState.update { it.copy(isBusy = true) }
+        val bytes = content()
+        if (bytes != null) files.write(target, bytes)
+        mutableState.update { it.copy(isBusy = false) }
+        if (bytes != null) notify("Saved ${target.name}.")
+    }
+
+    private suspend fun readFromSelection() {
+        val book = current.reader ?: return
+        val start = book.selection?.start ?: return
+        reader.select(null)
+        val source = current.speech.source as? SpeechSource.BookChapter
+        if (source?.bookId == book.id && source.chapter == book.chapterIndex) {
+            aloud.handle(SpeechIntent.Seek(start))
+            aloud.handle(SpeechIntent.Resume)
+        } else {
+            aloud.stop()
+            reader.moved(start, isAtEnd = false)
+            aloud.handle(SpeechIntent.Start)
         }
     }
 
@@ -360,6 +463,14 @@ class NotepadStore(
         return createTab(newId(), title, Rope.EMPTY, null, current.settings.newFileEncoding, current.settings.newFileLineEnding, null)
     }
 
+    /** Puts text that is not in any file yet into a new tab. */
+    private fun addText(title: String, text: String) {
+        val settings = current.settings
+        val tab = createTab(newId(), title, Rope.of(text), null, settings.newFileEncoding, settings.newFileLineEnding, null)
+        tab.document.markUnsaved()
+        addTab(tab)
+    }
+
     private fun createTab(
         id: String, title: String, text: Rope, file: FileRef?, encoding: TextEncoding, lineEnding: LineEnding, language: Language?,
     ): Tab {
@@ -477,6 +588,37 @@ class NotepadStore(
         }
     }
 
+    private fun openWebPage(typed: String) {
+        val web = web ?: return
+        fun show(isLoading: Boolean, error: String? = null) =
+            mutableState.update { it.copy(dialog = AppDialog.OpenWebPage(typed, isLoading, error)) }
+        val address = webAddress(typed) ?: return show(isLoading = false, "This is not a web address.")
+        webJob?.cancel()
+        show(isLoading = true)
+        webJob = scope.launch {
+            try {
+                val book = web.fetch(address)
+                // The address stands for the place of the file, so opening it again replaces it in the recent files.
+                open(files.ownFile(book.file.toString(), book.file.name).copy(location = book.address))
+                web.keepOnly(current.recentFiles.map { it.file.location } + book.address)
+            } catch (error: WebException) {
+                show(isLoading = false, error.message)
+            } catch (error: FileAccessException) {
+                mutableState.update { it.copy(isBusy = false) }
+                show(isLoading = false, error.message)
+            }
+        }
+    }
+
+    private suspend fun openSharedText(text: String) {
+        val address = if ("://" in text && text.length < MAX_SHARED_LINK) webAddress(text) else null
+        if (address != null && web != null) return openWebPage(address)
+        closeDialog()
+        closeBook()
+        if (current.currentTab?.isBlank != true) addTab(newTab())
+        current.currentView?.type(text)
+    }
+
     private suspend fun rememberRecent(file: FileRef) {
         val recent = current.recentFiles.withOpened(file, Clock.System.now().toEpochMilliseconds())
         mutableState.update { it.copy(recentFiles = recent) }
@@ -536,9 +678,13 @@ class NotepadStore(
 
     private fun suggestedName(text: Rope): String {
         val firstLine = text.substring(0, minOf(text.length, 200)).lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-        val clean = firstLine.map { if (it.isLetterOrDigit() || it in " -_") it else ' ' }.joinToString("")
+        return fileName(firstLine) + ".txt"
+    }
+
+    private fun fileName(text: String): String {
+        val clean = text.map { if (it.isLetterOrDigit() || it in " -_") it else ' ' }.joinToString("")
         val name = clean.split(' ').filter { it.isNotEmpty() }.joinToString(" ").take(40).trim()
-        return name.ifEmpty { "Untitled" } + ".txt"
+        return name.ifEmpty { "Untitled" }
     }
 
     private suspend fun exportHtml() {
@@ -654,12 +800,6 @@ class NotepadStore(
                 if (index >= 0 && matches[index].end == caret.end) mark(matches, index)
             }
         }
-    }
-
-    private fun describe(result: SearchResult): String? = when (result) {
-        is SearchResult.Matches -> null
-        is SearchResult.InvalidPattern -> "Invalid pattern"
-        SearchResult.TooComplex -> "This pattern is too slow for this file"
     }
 
     private fun show(tab: Tab, matches: List<TextMatch>, index: Int) {
@@ -813,6 +953,17 @@ class NotepadStore(
         const val AUTOSAVE_DELAY_MILLIS = 1_000L
         const val FIND_DELAY_MILLIS = 120L
         const val MAX_FOUND_LINES = 1_000
+
+        /** Longer texts are worth keeping as they are, even when they have a link in them. */
+        const val MAX_SHARED_LINK = 600
         const val MAX_HIGHLIGHT_LENGTH = 10_000_000
+        const val MAX_LOOKUP_WORDS = 40
     }
+}
+
+/** What went wrong with a search, or null when nothing did. */
+internal fun describe(result: SearchResult): String? = when (result) {
+    is SearchResult.Matches -> null
+    is SearchResult.InvalidPattern -> "Invalid pattern"
+    SearchResult.TooComplex -> "This pattern is too slow for this file"
 }
