@@ -44,4 +44,6 @@ sleep 6; tapt "Stop reading" 3; shot v0; texts stopped
 (adb shell screenrecord --time-limit 60 --bit-rate 3000000 /sdcard/v.mp4 &)
 sleep 3; tapt "Read aloud" 9; adb shell input keyevent 3; sleep 5; adb shell cmd statusbar expand-notifications; sleep 5; tapt "Pause" 3; tapt "Play" 5; adb shell cmd statusbar collapse; sleep 1; adb shell am start -n $A; sleep 6; tapt "Stop reading" 20
 adb pull -q /sdcard/v.mp4 shots/service.mp4
+adb shell input tap 80 171; sleep 2; tapt "View" 2; adb shell input swipe 750 1500 750 500 300; sleep 1; tapt "About" 2; shot n1; texts about
+adb shell input keyevent 3; sleep 2; adb shell input swipe 540 1500 540 300 200; sleep 3; shot n2; texts launcher
 adb logcat -d -b crash > shots/crash.txt
