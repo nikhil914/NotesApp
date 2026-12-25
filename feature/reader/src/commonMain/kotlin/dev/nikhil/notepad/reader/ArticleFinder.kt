@@ -106,7 +106,8 @@ internal class ArticleFinder(private val parse: () -> Document) {
             }
             var run = ArrayList<Node>()
             fun wrap() {
-                while (run.lastOrNull()?.let(::isBreakOrSpace) == true) run.removeLast()
+                // Not removeLast(): on Android that calls a Java method that only version 15 and newer have.
+                while (run.lastOrNull()?.let(::isBreakOrSpace) == true) run.removeAt(run.lastIndex)
                 if (run.isNotEmpty()) {
                     val paragraph = Element("p")
                     run.first().before(paragraph)
