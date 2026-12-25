@@ -1,0 +1,1 @@
+system-images;android-24;google_apis;x86_64
