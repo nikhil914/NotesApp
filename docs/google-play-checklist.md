@@ -4,7 +4,7 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 
 > **Before the first upload:** the package name `com.redbrickdev.NoteRead` can never be changed or used again once a bundle with
 > it is uploaded, and it is visible in the store address. Do not upload the bundle of version 1.1.0, which still has the
-> old name.
+> old name. Version 1.1.1 can crash on Android 14 and older; replace it with 1.1.2.
 
 ## A. Before Play Console
 
@@ -19,8 +19,8 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 2. **Add four secrets** at https://github.com/nikhil914/NotesApp/settings/secrets/actions:
    `RELEASE_KEYSTORE_BASE64` (paste the clipboard), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` (`upload`) and
    `RELEASE_KEY_PASSWORD` (the same password, unless you chose another).
-3. **Merge the pull request.** This publishes version 1.1.1 on GitHub. A few minutes later
-   https://github.com/nikhil914/NotesApp/releases has `noteread-v1.1.1.aab` for step 7.
+3. **Merge the pull request.** This publishes version 1.1.2 on GitHub. A few minutes later
+   https://github.com/nikhil914/NotesApp/releases has `noteread-v1.1.2.aab` for step 7.
 
 ## B. Create the app
 
@@ -51,13 +51,11 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 ## C. First upload, internal testing
 
 7. Test and release > Testing > **Internal testing** > Create release. Accept Play App Signing. Upload
-   `noteread-v1.1.1.aab`. Release name: `1.1.1`. Release notes:
+   `noteread-v1.1.2.aab`. Release name: `1.1.2`. Release notes:
 
    ```
    <en-US>
-   • Books: select text to highlight it, add a note, copy it or listen from there. Fix or rewrite a paragraph and save the changed book as an EPUB copy. Search the whole book.
-   • Open web pages as books. Share a link from your browser to read or listen to it. Some sites do not allow it.
-   • Translate a selection, a note or a book between 59 languages, on your device.
+   • Fixes a crash on Android 14 and older when opening some web pages as books.
    </en-US>
    ```
 8. **Foreground service form.** Play asks for it after the upload (App content > Foreground service permissions).
@@ -158,13 +156,18 @@ In order. Text in code boxes is ready to paste. `[FILL IN]` needs you.
 
 Not tested:
 
-- **A real phone.** Everything ran on Android emulators: version 15, and version 17 with 16 KB memory pages.
-- **Your signing key.** The same build was signed with a throwaway key and installed from the bundle the way Play does it.
-  The release workflow itself has not run with your secrets yet.
+- **A real phone.** Everything ran on Android emulators: versions 15 and 17 in full, and a shorter check of
+  notes, books, web pages and rotation on 9, 14 and 16.
 - **Phone calls and unplugged headphones** while reading aloud, an online voice with a real key, and talking screen readers.
-- **Android 7 to 14**, and 32-bit phones. The app declares support for them.
+- **Android 7, 8 and 10 to 13**, and 32-bit phones. The app declares support for them.
 - With the largest text on a very small phone (320 dp wide), the field in "Edit text" is hidden while the keyboard is
   open, and the search button of the editor is off the screen. Find is also in the Edit menu.
+
+Warnings that Play Console may keep showing, and that need no change:
+
+- **"Edge-to-edge may not display for all users"** and **"deprecated APIs or parameters for edge-to-edge"**. The app
+  calls `enableEdgeToEdge()`, as Google asks, and keeps its content clear of the bars and the notch. The deprecated
+  calls are inside Google's own androidx libraries, mostly behind that function.
 
 Could raise questions in review:
 
