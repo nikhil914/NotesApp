@@ -1,0 +1,31 @@
+--------- beginning of crash
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: Process: com.redbrickdev.NoteRead, PID: 5036
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: java.lang.NoSuchMethodError: No virtual method removeLast()Ljava/lang/Object; in class Ljava/util/ArrayList; or its super classes (declaration of 'java.util.ArrayList' appears in /apex/com.android.art/javalib/core-oj.jar)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at rh.d(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:1)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at th.g(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:24)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at uh.a(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:94)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at r.invokeSuspend(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:593)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at mk.resumeWith(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:8)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at q70.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:114)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at yq.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:712)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at bu2.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:3)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	at l20.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:88)
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: 	Suppressed: g60: [fp2{Cancelling}@46c38d0, Dispatchers.Main]
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: Process: com.redbrickdev.NoteRead, PID: 5899
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: java.lang.NoSuchMethodError: No virtual method removeLast()Ljava/lang/Object; in class Ljava/util/ArrayList; or its super classes (declaration of 'java.util.ArrayList' appears in /apex/com.android.art/javalib/core-oj.jar)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at rh.d(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:1)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at th.g(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:24)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at uh.a(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:93)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at r.invokeSuspend(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:593)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at mk.resumeWith(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:8)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at q70.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:114)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at yq.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:712)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at bu2.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:3)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	at l20.run(r8-map-id-24fcece4cbc167be7f16211e9b0139fa4e109071d620195a99d6852ed4c396f2:88)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: 	Suppressed: g60: [fp2{Cancelling}@2890a04, Dispatchers.Main]
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 07:58:18.941  5036  5036 E AndroidRuntime: java.lang.NoSuchMethodError: No virtual method removeLast()Ljava/lang/Object; in class Ljava/util/ArrayList; or its super classes (declaration of 'java.util.ArrayList' appears in /apex/com.android.art/javalib/core-oj.jar)
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 07:58:34.828  5899  5899 E AndroidRuntime: java.lang.NoSuchMethodError: No virtual method removeLast()Ljava/lang/Object; in class Ljava/util/ArrayList; or its super classes (declaration of 'java.util.ArrayList' appears in /apex/com.android.art/javalib/core-oj.jar)

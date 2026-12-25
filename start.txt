@@ -1,0 +1,46 @@
+Starting: Intent { cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 1200
+WaitTime: 1232
+Complete
+Starting: Intent { act=android.intent.action.SEND typ=text/plain cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 0
+WaitTime: 18
+Complete
+Starting: Intent { act=android.intent.action.SEND typ=text/plain cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 1535
+WaitTime: 1548
+Complete
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/octet-stream flg=0x1 cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 1004
+WaitTime: 1020
+Complete
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=text/plain flg=0x1 cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 0
+WaitTime: 11
+Complete
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/octet-stream flg=0x1 cmp=com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.redbrickdev.NoteRead/dev.nikhil.notepad.android.MainActivity
+TotalTime: 0
+WaitTime: 10
+Complete
+6360

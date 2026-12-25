@@ -1,0 +1,10 @@
+Archive:  /tmp/a.apks
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+      331  1981-01-01 01:01   toc.pb
+    24922  1981-01-01 01:01   splits/base-en.apk
+  5244207  1981-01-01 01:01   splits/base-master.apk
+ 56705850  1981-01-01 01:01   splits/base-x86_64.apk
+    48468  1981-01-01 01:01   splits/base-xxhdpi.apk
+---------                     -------
+ 62023778                     5 files
