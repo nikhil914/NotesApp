@@ -12,11 +12,11 @@ run the workflow on the tag: Actions > Release > Run workflow > choose the tag, 
 | | |
 |---|---|
 | Name | NoteRead on the phone, "NoteRead: Notepad & Ebooks" in the store |
-| Package name | `dev.nikhil.notepad` (permanent once uploaded) |
+| Package name | `com.redbrickdev.NoteRead` (permanent once uploaded) |
 | Version | `versionCode` / `versionName` in `androidApp/build.gradle.kts` |
 | Target SDK | 37 (new apps need 36 since 31 August 2026) |
 | Min SDK | 24 (Android 7.0) |
-| Permissions | internet, foreground service (media playback), wake lock |
+| Permissions | internet, network state, foreground service (media playback), wake lock |
 | Privacy policy URL | https://nikhil914.github.io/noteread/privacy/ (source: the nikhil914.github.io repository) |
 | Store listing | `fastlane/metadata/android/en-US/` |
 
@@ -73,40 +73,11 @@ Without the first two the workflow skips Google Play. Also needed:
 - A personal developer account made after 13 November 2023 needs a closed test with 12 testers for 14 days
   before production.
 
-## Play Console answers
+## Google Play
 
-**Data safety.** The developer receives no data. With their own key, a user can have ElevenLabs read a text,
-which sends that text to ElevenLabs.
-
-- Collects or shares required data types: **Yes**
-- Files and docs: collected, not shared (the user starts it), optional, purpose App functionality
-- Encrypted in transit: **Yes**
-- Way to ask for deletion: **No** (the developer holds nothing)
-
-The user starts this by entering a key and choosing a voice, which is why it is not listed as sharing.
-
-From version 1.1.0 on, add what Google's ML Kit collects once someone translates. Texts are not part
-of it. [Google's list](https://developers.google.com/ml-kit/android-data-disclosure) names the device model, app version,
-speed, errors, the two languages, and Firebase installation data.
-
-- App info and performance, Diagnostics: collected, not shared, optional, purpose Analytics
-- Device or other IDs: collected, not shared, optional, purpose Analytics
-
-The privacy policy says the same.
-
-**Foreground service.** The form appears once a bundle is uploaded. Type: media playback. Use case: Media Playback.
-
-- Description: "Reads the user's own note or ebook aloud. The user starts it with Read aloud. It goes on with the
-  screen off or in another app, with pause, skip and stop in the notification, and ends when the user stops it
-  or the text ends."
-- If it is deferred or interrupted: "Reading does not start when the user asks for it, or stops in the middle of a sentence."
-- Video: a link to a short recording that starts reading, leaves the app and uses the notification.
-
-**Content rating.** Category: all other app types. Every question: **No**.
-
-**Other declarations.** Ads: no. App access: everything works without an account. Target audience: 13 and older.
-News, government, financial, health: no. Advertising ID: not used. Category: Productivity. A contact email is
-required and shown publicly.
+[google-play-checklist.md](google-play-checklist.md) has every step in Play Console with the text to paste,
+[google-play-app-content.md](google-play-app-content.md) the reasons for each answer, and
+[google-play-testing.md](google-play-testing.md) the texts for testers and the production application.
 
 ## Store images
 

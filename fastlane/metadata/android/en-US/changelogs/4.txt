@@ -1,0 +1,1 @@
+• Fixes a crash on Android 14 and older when opening some web pages as books.

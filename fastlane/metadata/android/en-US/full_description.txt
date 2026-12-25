@@ -9,7 +9,7 @@ WRITE
 • Opens .txt files straight from your file manager
 • UTF-8, UTF-16 and older encodings, with CRLF, LF or CR line endings
 
-EDIT LIKE A PRO
+EDIT
 • Find and replace, with whole words and regular expressions
 • Search across all open files
 • Several carets and column selection
@@ -25,7 +25,7 @@ READ
 • Chapters, bookmarks, reading progress and four page themes
 • Highlight text in four colours, add notes, and search the whole book
 • Fix or rewrite a paragraph, and save the changed book as an EPUB copy
-• Share a link from your browser to read the web page as a book, without ads and menus. Some sites do not allow it
+• Share a link from your browser to read the web page as a book, also offline later. Some sites do not allow it
 
 LISTEN
 • Have a selection, a note or a whole book read aloud, with the sentence highlighted
