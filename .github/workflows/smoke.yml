@@ -7,47 +7,30 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: write
+  actions: read
 jobs:
-  build:
+  signature:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/download-artifact@v8
+        with: { name: release-android, path: files, run-id: 51752558985, github-token: '${{ github.token }}' }
       - run: |
-          mkdir aab
-          keytool -genkeypair -keystore aab/k.jks -storepass password -keypass password -alias a -keyalg RSA -dname CN=Check -validity 100
-          export NOTEPAD_KEYSTORE=$PWD/aab/k.jks NOTEPAD_KEYSTORE_PASSWORD=password NOTEPAD_KEY_ALIAS=a NOTEPAD_KEY_PASSWORD=password
-          ./gradlew :androidApp:bundleRelease --build-cache
-          cp androidApp/build/outputs/bundle/release/*.aab aab/new.aab
-          curl -sSfL -o aab/old.aab https://github.com/nikhil914/NotesApp/releases/download/v1.1.1/noteread-v1.1.1.aab
-          curl -sSfL -o aab/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          cd files; ls -l; sha256sum *; V=noteread-v1.1.2
+          jarsigner -verify $V.aab | head -3
+          keytool -printcert -jarfile $V.aab > /tmp/c.txt
+          grep -E 'Valid from|SHA256:|Signature algorithm|Public Key' /tmp/c.txt
+          grep -qiE 'CN=Android Debug|CN=Check|CN=Notepad($|,)' /tmp/c.txt && echo "TEST OR DEBUG KEY" || echo "not a debug or test key"
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs $V.apk | grep -E 'SHA-256|Verified'
+          mkdir ../aab; cd ../aab; mv ../files/$V.aab app.aab
+          curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar bundletool.jar validate --bundle app.aab > /dev/null && echo "bundle valid"
+          java -jar bundletool.jar dump manifest --bundle app.aab > manifest.xml
+          grep -oE 'package="[^"]*"|version(Code|Name)="[^"]*"|targetSdkVersion="[^"]*"|debuggable="[^"]*"|authorities="[^"]*"|uses-permission [^>]*' manifest.xml | tee facts.txt
+          unzip -qo app.aab 'base/dex/*' -d x; pip install -q androguard; echo SCAN; for f in x/base/dex/*.dex; do python3 ../check/scan.py $f; done; echo SCANEND; rm -r x
+          keytool -genkeypair -keystore k.jks -storepass password -keypass password -alias a -keyalg RSA -dname CN=Check -validity 100
       - uses: actions/upload-artifact@v7
         with: { name: aab, path: aab, retention-days: 1 }
-  emulator:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: old34, api: 34, app: old }
-          - { name: new34, api: 34, app: new }
-          - { name: new28, api: 28, app: new }
-          - { name: new24, api: 24, app: new }
-          - { name: new36, api: 36, app: new }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: aab, path: aab }
-      - run: cp aab/${{ matrix.app }}.aab aab/app.aab; timeout 900 bash check/versions.sh
-        env: { IMAGE: "system-images;android-${{ matrix.api }};google_apis;x86_64", API: "${{ matrix.api }}" }
-      - name: Publish
-        if: always()
-        run: |
-          mkdir -p shots; cd shots; git init -q -b out; git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "Release check"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:play-check-${{ matrix.name }}
