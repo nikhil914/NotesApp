@@ -20,8 +20,8 @@ android {
         applicationId = "com.redbrickdev.NoteRead"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
         // The speech library also comes for 32-bit emulators, which nobody needs. The APK for phones leaves out x86_64 too.
         ndk.abiFilters += providers.gradleProperty("notepad.abis").getOrElse("arm64-v8a,armeabi-v7a,x86_64").split(",")
     }

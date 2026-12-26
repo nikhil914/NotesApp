@@ -44,7 +44,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             fileAssociation(mimeType = "text/plain", extension = "txt", description = "Text document")
             packageName = "NoteRead"
-            packageVersion = "1.1.1"
+            packageVersion = "1.1.2"
             description = "A simple text editor with power tools"
             vendor = "nikhil914"
             // Used by the native file dialogs, and by downloads over HTTPS.
