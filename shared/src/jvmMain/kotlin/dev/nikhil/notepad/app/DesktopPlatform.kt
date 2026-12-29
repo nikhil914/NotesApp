@@ -34,6 +34,7 @@ fun desktopPlatform(exit: () -> Unit): AppPlatform {
         speech = desktopSpeech(folder),
         pdf = PdfBoxEngine(),
         web = UrlWebSource(Dispatchers.IO),
+        sync = desktopSync(folder),
     )
 }
 

@@ -15,6 +15,8 @@ pdfbox = "3.0.8"
 mlkitTranslate = "17.0.3"
 mlkitLanguage = "17.0.6"
 activityCompose = "1.13.1"
+credentials = "1.6.0"
+googleId = "1.2.1"
 android-compileSdk = "37"
 android-targetSdk = "37"
 android-minSdk = "24"
@@ -41,6 +43,9 @@ pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
 mlkit-language = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguage" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleId" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

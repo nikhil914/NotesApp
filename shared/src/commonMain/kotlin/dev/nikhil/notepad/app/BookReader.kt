@@ -144,6 +144,7 @@ internal class BookReader(
     private val formats: List<BookFormat>,
     private val scope: CoroutineScope,
     private val worker: CoroutineDispatcher,
+    private val onSaved: suspend (SavedBook) -> Unit = {},
 ) {
     private val opening = Mutex()
     private var saving: Job? = null
@@ -376,8 +377,46 @@ internal class BookReader(
 
     private suspend fun write() {
         val reader = current ?: return
+        val book = savedBook(reader)
+        storage.saveBook(book)
+        // The id of an open document means nothing on other devices.
+        if (reader.tabId == null) onSaved(book)
+    }
+
+    private fun savedBook(reader: ReaderState): SavedBook {
         val asPages = reader.asPages.takeIf { reader.chapter.pages.isNotEmpty() }
-        storage.saveBook(SavedBook(reader.id, reader.book.title, BookPlace(reader.chapterIndex, reader.offset), reader.bookmarks, asPages, reader.highlights, reader.edits))
+        return SavedBook(reader.id, reader.book.title, BookPlace(reader.chapterIndex, reader.offset), reader.bookmarks, asPages, reader.highlights, reader.edits)
+    }
+
+    /**
+     * Takes over what another device saved about the open book.
+     *
+     * @param isNew this device and the other one had different versions so far.
+     * @return false when another book is open, or none.
+     */
+    suspend fun adopt(remote: SavedBook, isNew: Boolean): Boolean {
+        val reader = current?.takeIf { it.id == remote.id && it.tabId == null } ?: return false
+        val before = savedBook(reader)
+        val target = if (isNew) SyncedData.merge(null, before, remote) else remote
+        val index = target.place.chapter.coerceIn(reader.book.chapters.indices)
+        val chapter = load(reader.book, index, target.edits)
+        change { now ->
+            if (now.book !== reader.book) return@change now
+            // The user may have moved while the chapter was loading.
+            val merged = SyncedData.merge(before, savedBook(now), target)
+            val stays = merged.place != target.place || merged.edits != target.edits
+            now.copy(
+                bookmarks = merged.bookmarks,
+                highlights = merged.highlights,
+                edits = if (stays) now.edits else merged.edits,
+                chapterIndex = if (stays) now.chapterIndex else index,
+                chapter = if (stays) now.chapter else chapter,
+                offset = if (stays) now.offset else target.place.offset.coerceIn(0, chapter.plainText.length),
+                jump = if (stays || target.place == before.place) now.jump else now.jump + 1,
+                selection = if (stays || chapter !== now.chapter) null else now.selection,
+            )
+        }
+        return true
     }
 
     /** Reads the bytes in place, because a second copy of a large book may not fit into memory. */

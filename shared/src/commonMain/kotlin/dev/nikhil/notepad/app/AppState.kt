@@ -47,6 +47,10 @@ class Tab(
     var isSaving by mutableStateOf(false)
     var modifiedAt: Long? = null
 
+    /** The synced note in this tab, if any. */
+    var noteId: String? = null
+    internal var captured: Captured? = null
+
     /** Text of the last backup, to skip writing it again. */
     var backedUp: Rope? = null
 
@@ -104,6 +108,11 @@ sealed interface AppDialog {
     data object SearchBook : AppDialog
     data object BookNote : AppDialog
     data class EditParagraph(val block: Int) : AppDialog
+    data object SyncAccount : AppDialog
+    data object SyncedNotes : AppDialog
+    data class DeleteNote(val id: String, val title: String) : AppDialog
+    data object DeleteAccount : AppDialog
+    data object ChangePassphrase : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
     data object About : AppDialog
@@ -138,6 +147,7 @@ data class AppState(
     val reader: ReaderState? = null,
     val speech: SpeechState = SpeechState(),
     val translation: TranslationState = TranslationState(),
+    val sync: SyncState = SyncState(),
 ) {
     val isSplit: Boolean get() = secondTabId != null
 

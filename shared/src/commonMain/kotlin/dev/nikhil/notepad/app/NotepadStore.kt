@@ -3,6 +3,7 @@ package dev.nikhil.notepad.app
 import dev.nikhil.notepad.data.AppStorage
 import dev.nikhil.notepad.data.BookPlace
 import dev.nikhil.notepad.data.FileRef
+import dev.nikhil.notepad.data.SavedBook
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.data.SavedSession
 import dev.nikhil.notepad.data.SavedTab
@@ -65,15 +66,17 @@ class NotepadStore(
     speech: SpeechSupport = SpeechSupport(),
     translator: TranslationEngine? = null,
     private val web: WebBooks? = null,
+    sync: SyncSupport? = null,
 ) {
     private val mutableState = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutableState.asStateFlow()
 
     val canShare: Boolean get() = share != null
 
-    private val reader = BookReader(mutableState, storage, bookFormats, scope, worker)
+    private val reader = BookReader(mutableState, storage, bookFormats, scope, worker, ::bookSaved)
     private val aloud = ReadAloud(mutableState, speech, reader, scope, ::changeSettings, ::notify)
     private val translate = Translate(mutableState, translator, reader, scope, ::changeSettings, ::addText, ::notify)
+    private val sync: Sync = Sync(mutableState, sync, storage, reader, scope, NoteTabs())
 
     /** The sentence being read aloud. It changes too often to be part of [state]. */
     val narration: StateFlow<NarrationState> get() = aloud.narration
@@ -92,6 +95,8 @@ class NotepadStore(
     private val current: AppState get() = state.value
 
     private val startup: Job = scope.launch { restore() }
+
+    private suspend fun bookSaved(book: SavedBook) = sync.bookSaved(book)
 
     fun dispatch(intent: AppIntent) {
         scope.launch {
@@ -113,10 +118,22 @@ class NotepadStore(
         saveSession()
     }
 
+    /** Call when the app comes to the front. */
+    fun resumed() {
+        scope.launch {
+            startup.join()
+            sync.resumed()
+        }
+    }
+
+    /** Call when the app is no longer in front. */
+    fun paused() = sync.paused()
+
     /** Call before ending the process, so that nothing is lost or cut off. */
     suspend fun shutDown() {
         persist()
         aloud.shutDown()
+        sync.finish()
     }
 
     private suspend fun handle(intent: AppIntent) {
@@ -206,6 +223,7 @@ class NotepadStore(
                 if (current.dialog is AppDialog.OpenWebPage) webJob?.cancel()
                 aloud.dialogClosed()
                 translate.dialogClosed()
+                sync.dialogClosed()
                 closeDialog()
             }
             is AppIntent.DismissNotice -> mutableState.update { if (it.notice?.id == intent.id) it.copy(notice = null) else it }
@@ -217,6 +235,7 @@ class NotepadStore(
             is ReaderIntent -> handle(intent)
             is SpeechIntent -> aloud.handle(intent)
             is TranslateIntent -> translate.handle(intent)
+            is SyncIntent -> sync.handle(intent)
         }
     }
 
@@ -347,11 +366,12 @@ class NotepadStore(
         val settings = storage.loadSettings()
         mutableState.update { it.copy(settings = settings) }
         val session = storage.loadSession()
+        sync.load()
         val problems = ArrayList<String>()
         val tabs = session.tabs.mapNotNull { saved ->
             // Unsaved text always comes back, even when reopening files is turned off.
             if (settings.restoreSession || saved.hasBackup) restoreTab(saved) ?: null.also { problems += saved.title } else null
-        }
+        }.filter(sync::restore)
         untitledCount = tabs.count { it.file == null }
         val shown = tabs.ifEmpty { listOf(newTab()) }
         mutableState.update { state ->
@@ -407,6 +427,7 @@ class NotepadStore(
             }
         }
         tab.languageChosen = language != null
+        tab.noteId = saved.noteId
         tab.document.restoreBookmarks(saved.bookmarks)
         tab.document.setCarets(listOf(Caret(saved.anchor, saved.head)))
         tab.view(Pane.First).scrollToLine(saved.topLine)
@@ -422,6 +443,8 @@ class NotepadStore(
     }
 
     private suspend fun saveSession() {
+        sync.capture()
+        sync.save()
         val tabs = current.tabs.filterNot { it.isBlank }
         val backups = HashMap<Tab, Rope>()
         val saved = tabs.map { tab ->
@@ -442,6 +465,7 @@ class NotepadStore(
                 topLine = tab.view(Pane.First).topLine,
                 bookmarks = tab.document.bookmarks,
                 modifiedAt = tab.modifiedAt,
+                noteId = tab.noteId,
             )
         }
         try {
@@ -529,8 +553,9 @@ class NotepadStore(
         }
     }
 
-    private fun requestClose(id: String) {
+    private suspend fun requestClose(id: String) {
         val tab = current.tab(id) ?: return
+        if (sync.close(tab)) return
         val hasText = tab.document.text.length > 0
         if (tab.isModified && (hasText || tab.file != null)) {
             mutableState.update { it.copy(dialog = AppDialog.UnsavedChanges(tab.id, tab.title)) }
@@ -556,6 +581,35 @@ class NotepadStore(
             )
         }
         afterTabSwitch()
+    }
+
+    private inner class NoteTabs : SyncHost {
+        override fun openNote(id: String, note: Note, select: Boolean) {
+            current.tabs.firstOrNull { it.noteId == id }?.let {
+                closeDialog()
+                return if (select) select(it.id, current.focusedPane) else Unit
+            }
+            val settings = current.settings
+            val language = note.language?.let { Languages.byId(it) }
+            val tab = createTab(newId(), note.title, Rope.of(note.text), null, settings.newFileEncoding, settings.newFileLineEnding, language)
+            tab.languageChosen = language != null
+            tab.noteId = id
+            tab.document.markUnsaved()
+            if (select) addTab(tab) else mutableState.update { it.copy(tabs = it.tabs + tab) }
+        }
+
+        override fun showNote(tab: Tab, note: Note) {
+            tab.title = note.title
+            if (tab.document.text.toString() != note.text) tab.document.replaceAll(Rope.of(note.text))
+            val language = note.language?.let { Languages.byId(it) }
+            tab.languageChosen = language != null
+            if (language != null && language != tab.language) applyLanguage(tab, language)
+        }
+
+        override fun closeTab(tab: Tab) = close(tab)
+        override fun newId() = this@NotepadStore.newId()
+        override fun notify(text: String) = this@NotepadStore.notify(text)
+        override suspend fun saveSession() = this@NotepadStore.saveSession()
     }
 
     // Files
@@ -650,6 +704,7 @@ class NotepadStore(
                 known
             }
             val saved = files.write(target, encoded.bytes)
+            sync.becomesFile(tab)
             tab.file = saved.file
             tab.title = saved.file.name
             tab.modifiedAt = saved.modifiedAt

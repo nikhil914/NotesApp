@@ -38,6 +38,8 @@ data class SavedTab(
     val topLine: Int = 0,
     val bookmarks: List<Int> = emptyList(),
     val modifiedAt: Long? = null,
+    /** The synced note in this tab. */
+    val noteId: String? = null,
 )
 
 @Serializable

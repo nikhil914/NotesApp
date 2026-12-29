@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ internal fun SlimTextField(
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
     focusOnShow: Boolean = false,
+    isHidden: Boolean = false,
 ) {
     val focus = remember { FocusRequester() }
     if (focusOnShow) LaunchedEffect(focus) { focus.requestFocus() }
@@ -112,6 +115,7 @@ internal fun SlimTextField(
         onValueChange = onValueChange,
         modifier = modifier.focusRequester(focus).semantics { contentDescription = placeholder },
         singleLine = true,
+        visualTransformation = if (isHidden) PasswordVisualTransformation() else VisualTransformation.None,
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         interactionSource = interactions,

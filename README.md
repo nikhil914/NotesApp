@@ -29,6 +29,7 @@ tools of Notepad++ in its menus. One Kotlin code base, built with Compose Multip
 - Read aloud: a selection, a document or a whole book, with the sentence highlighted, speed, skip and a sleep timer
 - Voices that sound like a person and work offline, the device's own voices, or your ElevenLabs voices
 - Translate (Android): a selection, a document or a whole book between 59 languages, on the device. Google Translate makes the translations, through ML Kit
+- Sync (Android and desktop): notes that are not saved as a file, and places, bookmarks, highlights and edits in books, on all devices of a Google account. End-to-end encrypted with a passphrase. Optional, and only in builds that have a [server](docs/sync-setup.md)
 - Files up to 100 MB. Highlighting turns off above 10 million characters.
 
 ## Run it
@@ -54,6 +55,8 @@ You need JDK 17 or newer and Android Studio with API 37. iOS also needs a Mac wi
 | `feature/reader` | Turns EPUB, PDF, Kindle and text files, and web pages, into chapters of plain text with styles |
 | `feature/narrator` | Reads a text aloud sentence by sentence, with the voices of each platform |
 | `feature/translate` | Translates text line by line, with the engine of each platform |
+| `feature/sync` | Signs in with Google and keeps items the same on all devices |
+| `server` | The sync server, for AWS Amplify: a function and a table |
 | `androidApp`, `desktopApp`, `iosApp` | Thin hosts for each platform |
 
 `core` and `feature` know nothing about Compose. `editor` depends on `core/text`, and `shared` on all of them.
@@ -103,6 +106,20 @@ On Android the engine is Google's [ML Kit](https://developers.google.com/ml-kit/
 started by the first translation, not with the app. Desktop and iOS have no engine yet, so they do not offer translation.
 Positions in a translated book are still those of the original, so bookmarks and reading aloud keep working.
 
+**Sync.** `SyncEngine` keeps every synced item with the version it had on the server last, so it can tell who changed what.
+It sends changes with that version, and the server refuses one that is not based on its latest. Two versions of a note
+then both stay, one as a copy. Two versions of the notes in a book are merged. An edit wins over a deletion. The server
+checks the Google token, and stores the number of the Google account but no name or address.
+
+Items are end-to-end encrypted. Each account has a random key, which stays on the devices. The server keeps a copy that is
+locked with the user's passphrase (PBKDF2 with 600,000 rounds, then AES-256-GCM), so a new device can get it. `SyncCipher`
+encrypts every item with AES-256-GCM and replaces its name by a hash with the key, because the name of a book would tell
+which book it is. The server still sees how many items there are, their sizes, when they change, and whether one is a
+note or a book. It could also send an old version of an item. On the device itself, notes and the key are ordinary
+private files of the app, like the notes always were. Nobody can reset a passphrase, but a device that syncs can set a new one.
+
+Run its tests with `npm test` in `server`, with DynamoDB Local on port 8000. iOS has no sign-in yet, so it offers no sync.
+
 ## Adding to it
 
 - **A language:** add an entry to `Languages.all`, with a `LineLexer` if it needs one.
@@ -112,6 +129,7 @@ Positions in a translated book are still those of the original, so bookmarks and
 - **A voice:** implement `SpeechProvider` in `feature/narrator`. An engine that returns
   sound instead of playing it implements `SpeechSynthesizer`, as `ElevenLabs` does. List it in the platform's
   `SpeechSupport`. `Narrator` handles play, pause, skip and speed for all of them.
+- **Something else to sync:** give it a kind in `SyncedData`, with the way two versions become one.
 - **A translator:** implement `TranslationEngine`, and pass it to the platform's `AppPlatform`.
 
 ## Release

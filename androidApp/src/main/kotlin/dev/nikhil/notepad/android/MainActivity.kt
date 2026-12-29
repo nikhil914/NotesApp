@@ -42,9 +42,20 @@ class MainActivity : ComponentActivity() {
         openFrom(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        app.activity = this
+        app.store.resumed()
+    }
+
     override fun onStop() {
         super.onStop()
-        app.scope.launch { app.store.persist() }
+        if (app.activity === this) app.activity = null
+        app.scope.launch {
+            app.store.persist()
+            // A new activity may have started already, for example after a rotation.
+            if (app.activity == null) app.store.paused()
+        }
     }
 
     private fun openFrom(intent: Intent) {
