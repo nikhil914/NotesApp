@@ -32,6 +32,8 @@ class AppPlatform(
     val pdf: PdfEngine? = null,
     val translator: TranslationEngine? = null,
     val web: WebSource? = null,
+    /** Null in builds without a server, which then show nothing about sync. */
+    val sync: SyncSupport? = null,
     /** Holds the books made from web pages. */
     val webFolder: Path = dataDirectory / "web-books",
     /** Shown in "About". Null leaves it out. */
@@ -60,6 +62,7 @@ class AppPlatform(
             speech = speech,
             translator = translator,
             web = web?.let { WebBooks(it, fileSystem, webFolder, formats, ioDispatcher) },
+            sync = sync,
         )
     }
 }

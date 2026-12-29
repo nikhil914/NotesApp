@@ -33,6 +33,7 @@ import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.SpeechIntent
+import dev.nikhil.notepad.app.SyncIntent
 import dev.nikhil.notepad.app.TranslateIntent
 import dev.nikhil.notepad.text.EditorAction
 
@@ -154,6 +155,7 @@ internal class AppMenus(
         add(item("Open…", AppIntent.OpenFiles, keys.command("O")))
         add(open("Open web page…", AppDialog.OpenWebPage(), keys.command("O", shift = true)))
         add(open("Recent files…", AppDialog.RecentFiles, enabled = state.recentFiles.isNotEmpty()))
+        if (state.sync.isSignedIn) add(item("Synced notes…", SyncIntent.ShowNotes))
         add(MenuEntry.Divider)
         add(item("Save", AppIntent.Save, keys.command("S")))
         add(item("Save as…", AppIntent.SaveAs, keys.command("S", shift = true)))
@@ -162,6 +164,11 @@ internal class AppMenus(
         if (canShare) add(item("Share…", AppIntent.Share))
         add(item("Export as HTML…", AppIntent.ExportHtml))
         add(open("Compare with…", AppDialog.ChooseCompare, enabled = state.tabs.size > 1))
+        if (state.sync.isSignedIn && tab?.file != null) add(item("Copy to synced notes", SyncIntent.CopyToNotes))
+        if (state.sync.isAvailable) {
+            add(MenuEntry.Divider)
+            add(open(if (state.sync.isSignedIn) "Sync account…" else "Sign in to sync…", AppDialog.SyncAccount))
+        }
         add(MenuEntry.Divider)
         if (tab != null) add(item("Close tab", AppIntent.CloseTab(tab.id), keys.command("W")))
         if (onExit != null) add(MenuEntry.Item("Exit") { onExit.invoke() })

@@ -1,5 +1,6 @@
 package dev.nikhil.notepad.android
 
+import android.app.Activity
 import android.app.Application
 import dev.nikhil.notepad.app.AppPlatform
 import dev.nikhil.notepad.app.FileKitDocumentFiles
@@ -15,6 +16,9 @@ import kotlinx.coroutines.launch
 class NotepadApplication : Application() {
     val scope: CoroutineScope = MainScope()
 
+    /** Set while the app is on screen. */
+    var activity: Activity? = null
+
     lateinit var platform: AppPlatform
         private set
     lateinit var files: FileKitDocumentFiles
@@ -24,7 +28,7 @@ class NotepadApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        platform = androidPlatform(this)
+        platform = androidPlatform(this) { activity }
         files = FileKitDocumentFiles(platform.ioDispatcher)
         store = platform.createStore(files, scope)
         scope.launch {

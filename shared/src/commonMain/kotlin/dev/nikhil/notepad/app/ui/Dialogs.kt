@@ -49,6 +49,7 @@ import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.FoundLine
+import dev.nikhil.notepad.app.SyncIntent
 import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.narrator.NarrationState
@@ -78,6 +79,20 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         AppDialog.BookNote -> state.reader?.let { NoteDialog(it, close, send) }
         is AppDialog.EditParagraph -> state.reader?.let { EditParagraphDialog(it, dialog.block, close, send) }
         AppDialog.Macros -> MacrosDialog(state, close, send)
+        AppDialog.SyncAccount -> SyncAccountDialog(state.sync, close, send)
+        AppDialog.SyncedNotes -> SyncedNotesDialog(state.sync, close, send)
+        is AppDialog.DeleteNote -> Question(
+            title = "Delete “${dialog.title}”?",
+            text = "The note is deleted on all your devices.",
+            confirm = "Delete" to { send(SyncIntent.DeleteNote(dialog.id)) },
+            onDismiss = { send(SyncIntent.ShowNotes) },
+        )
+        AppDialog.DeleteAccount -> Question(
+            title = "Delete your sync account?",
+            text = "Everything in it is deleted from the server. Notes that are not open in a tab are deleted from this device too. This can not be undone.",
+            confirm = "Delete account" to { send(SyncIntent.DeleteAccount) },
+            onDismiss = { send(AppIntent.ShowDialog(AppDialog.SyncAccount)) },
+        )
         AppDialog.ChooseLanguage -> ChoiceDialog("Language", close) {
             for (language in Languages.all) {
                 Choice(language.label, isChosen = language == state.currentTab?.language) { send(AppIntent.SetLanguage(language)) }
@@ -150,7 +165,7 @@ private fun Question(
     title: String,
     text: String,
     confirm: Pair<String, () -> Unit>,
-    other: Pair<String, () -> Unit>,
+    other: Pair<String, () -> Unit>? = null,
     onDismiss: () -> Unit,
 ) {
     DialogFrame(
@@ -158,7 +173,7 @@ private fun Question(
         onDismiss,
         buttons = {
             TextButton(onDismiss) { Text("Cancel") }
-            TextButton(other.second) { Text(other.first) }
+            if (other != null) TextButton(other.second) { Text(other.first) }
             Button(confirm.second, Modifier.padding(start = 4.dp)) { Text(confirm.first) }
         },
     ) {

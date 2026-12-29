@@ -1,5 +1,6 @@
 package dev.nikhil.notepad.desktop
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +23,8 @@ import java.awt.Desktop
 import java.awt.Dimension
 import java.awt.Frame
 import java.awt.desktop.OpenFilesHandler
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 import java.io.File
 import javax.imageio.ImageIO
 
@@ -44,6 +47,14 @@ fun main(arguments: Array<String>) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(360, 320)
                 window.iconImage = ImageIO.read(DesktopApp::class.java.getResource("/icon.png"))
+            }
+            DisposableEffect(Unit) {
+                val listener = object : WindowAdapter() {
+                    override fun windowGainedFocus(event: WindowEvent) = app.store.resumed()
+                    override fun windowLostFocus(event: WindowEvent) = app.store.paused()
+                }
+                window.addWindowFocusListener(listener)
+                onDispose { window.removeWindowFocusListener(listener) }
             }
             LaunchedEffect(Unit) {
                 for (handedOver in instance.requests) {
