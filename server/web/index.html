@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your NoteRead account</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  :root { color-scheme: light dark; font: 17px/1.55 system-ui, sans-serif; }
+  body { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; }
+  button { font: inherit; padding: .6rem 1.1rem; border: 0; border-radius: .5rem; background: #b3261e; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { min-height: 1.6em; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Delete your NoteRead account</h1>
+<p>NoteRead is a notepad and ebook reader by nikhil914. An account is only needed for syncing notes between devices.</p>
+<p>This page deletes the account and everything the server keeps for it:</p>
+<ul>
+  <li>the synced notes</li>
+  <li>places, bookmarks, highlights and edits in books</li>
+  <li>the link to your Google account</li>
+</ul>
+<p>It starts at once, and the last data is gone within a day. Nothing is kept. Notes and files on your devices stay there. In the app, the same is under File, Sync account.</p>
+<p id="step">Sign in with the Google account you use in NoteRead.</p>
+<div id="google"></div>
+<button id="delete" hidden>Delete account and synced notes</button>
+<p id="status" role="status"></p>
+<script src="config.js"></script>
+<script>
+  const byId = (id) => document.getElementById(id)
+  let idToken
+
+  async function call(method, path, headers, body) {
+    const answer = await fetch(config.syncUrl.replace(/\/$/, '') + path, { method, headers, body })
+    if (!answer.ok) throw new Error(answer.status)
+    return answer.json()
+  }
+
+  function start() {
+    google.accounts.id.initialize({
+      client_id: config.googleWebClientId,
+      callback: ({ credential }) => {
+        idToken = credential
+        const part = credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+        const { email } = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0))))
+        byId('step').textContent = `Signed in as ${email}.`
+        byId('google').hidden = true
+        byId('delete').hidden = false
+      },
+    })
+    google.accounts.id.renderButton(byId('google'), { theme: 'outline', size: 'large' })
+  }
+
+  byId('delete').onclick = async () => {
+    if (!confirm('Delete the account and all synced notes? This can not be undone.')) return
+    byId('delete').disabled = true
+    byId('status').textContent = 'Deleting…'
+    try {
+      const { token } = await call('POST', '/v1/sessions', { 'content-type': 'application/json' }, JSON.stringify({ idToken }))
+      await call('DELETE', '/v1/account', { authorization: `Bearer ${token}` })
+      byId('delete').hidden = true
+      byId('status').textContent = 'The account is deleted.'
+    } catch {
+      byId('delete').disabled = false
+      byId('status').textContent = 'That did not work. Check the connection, reload the page and try again.'
+    }
+  }
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="start()"></script>
+</body>
+</html>

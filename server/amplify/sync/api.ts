@@ -1,0 +1,83 @@
+import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from 'aws-lambda'
+import { ApiError } from './errors.js'
+import type { GoogleCheck } from './google.js'
+import { limits, type Change, type SyncService } from './service.js'
+
+/** How long a request may spend on deleting. The rest is done by the clean-up. */
+const DELETE_MILLIS = 8_000
+
+export function createApi(service: SyncService, checkGoogle: GoogleCheck) {
+  return async (event: LambdaFunctionURLEvent): Promise<LambdaFunctionURLResult> => {
+    try {
+      const answer = await route(event)
+      return respond(200, answer)
+    } catch (error) {
+      if (error instanceof ApiError) return respond(error.status, { error: error.code })
+      const name = (error as Error).name
+      if (/Throttl|ProvisionedThroughput|TransactionConflict|TimeoutError/.test(name)) return respond(503, { error: 'busy' })
+      // Only the name, because messages can hold what people wrote.
+      console.error('Request failed:', name)
+      return respond(500, { error: 'internal' })
+    }
+  }
+
+  async function route(event: LambdaFunctionURLEvent): Promise<object> {
+    const { method, path } = event.requestContext.http
+    switch (`${method} ${path}`) {
+      case 'POST /v1/sessions': {
+        const { idToken } = body(event)
+        if (typeof idToken !== 'string') throw new ApiError(400, 'bad_request')
+        return service.signIn(await checkGoogle(idToken))
+      }
+      case 'DELETE /v1/sessions':
+        await service.signOut(token(event))
+        return {}
+      case 'POST /v1/sync': {
+        const { cursor, changes } = body(event)
+        if (!isCount(cursor) || !Array.isArray(changes) || changes.length > limits.changesPerRequest) throw new ApiError(400, 'bad_request')
+        const answer = await service.sync(token(event), cursor, changes.map(change))
+        return { ...answer, items: answer.items.map((item) => ({ ...item, data: item.data && Buffer.from(item.data).toString('base64') })) }
+      }
+      case 'DELETE /v1/account':
+        await service.deleteAccount(token(event), Date.now() + DELETE_MILLIS)
+        return {}
+      default:
+        throw new ApiError(404, 'not_found')
+    }
+  }
+}
+
+function change(value: any): Change {
+  const { kind, id, base, data } = value ?? {}
+  const isValid =
+    typeof kind === 'string' && /^[a-z]{1,16}$/.test(kind) &&
+    typeof id === 'string' && /^[A-Za-z0-9-]{1,80}$/.test(id) &&
+    isCount(base) && (data === null || typeof data === 'string')
+  if (!isValid) throw new ApiError(400, 'bad_request')
+  return { kind, id, base, data: data === null ? null : Buffer.from(data, 'base64') }
+}
+
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
+
+function token(event: LambdaFunctionURLEvent): string {
+  const [, token] = /^Bearer (\S{1,200})$/.exec(event.headers.authorization ?? '') ?? []
+  if (token === undefined) throw new ApiError(401, 'signed_out')
+  return token
+}
+
+function body(event: LambdaFunctionURLEvent): Record<string, any> {
+  try {
+    const text = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString() : (event.body ?? '')
+    const value = JSON.parse(text)
+    if (typeof value === 'object' && value !== null) return value
+  } catch {
+    // Answered below.
+  }
+  throw new ApiError(400, 'bad_request')
+}
+
+const respond = (statusCode: number, answer: object): LambdaFunctionURLResult => ({
+  statusCode,
+  headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  body: JSON.stringify(answer),
+})
