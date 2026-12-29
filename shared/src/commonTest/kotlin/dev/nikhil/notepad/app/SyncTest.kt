@@ -449,6 +449,18 @@ class SyncTest {
     }
 
     @Test
+    fun aNoteThatGrowsTooLongIsNotCutBack() = runTest {
+        val a = start(phone)
+        type(a, "short")
+        send(a, SyncIntent.SignIn)
+        type(a, "x".repeat(3_000_001))
+        sync(a)
+        assertEquals(1, a.sync.refused)
+        assertEquals(3_000_006, start(phone).text.length)
+        assertEquals(listOf("short"), notes(a).map { it.preview })
+    }
+
+    @Test
     fun manyNotesComeInPages() = runTest {
         val a = start(phone)
         send(a, SyncIntent.SignIn)

@@ -187,7 +187,9 @@ internal class Sync(
         val language = tab.language.id.takeIf { tab.languageChosen }
         val before = tab.captured
         if (before != null && before.text === text && before.title == tab.title && before.language == language) return
-        if (isTooLong(tab) || (tab.noteId == null && text.isBlank())) return
+        // What is too long goes on as an ordinary tab, and the note keeps its last text.
+        if (isTooLong(tab)) return detach(tab)
+        if (tab.noteId == null && text.isBlank()) return
         val id = tab.noteId ?: tab.id.takeIf { engine.item(SyncedData.NOTE, it) == null } ?: host.newId()
         tab.noteId = id
         tab.captured = Captured(text, tab.title, language)

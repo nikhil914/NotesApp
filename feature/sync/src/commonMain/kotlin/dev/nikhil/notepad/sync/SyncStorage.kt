@@ -70,7 +70,15 @@ class SyncStorage(private val fileSystem: FileSystem, private val folder: Path, 
 
     internal suspend fun saveToken(value: String?) = withContext(dispatcher) { replace(token, value.orEmpty()) }
 
-    internal suspend fun clear() = withContext(dispatcher) { fileSystem.deleteRecursively(folder) }
+    internal suspend fun clear() = withContext(dispatcher) {
+        try {
+            // Without the account the rest is not read again, even when it can not be deleted.
+            fileSystem.delete(profile)
+            fileSystem.deleteRecursively(folder)
+        } catch (_: IOException) {
+            // The next sign-in writes over it.
+        }
+    }
 
     private fun <T> read(path: Path, serializer: KSerializer<T>): T? = try {
         json.decodeFromString(serializer, fileSystem.read(path) { readUtf8() })
