@@ -87,6 +87,7 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
             confirm = "Delete" to { send(SyncIntent.DeleteNote(dialog.id)) },
             onDismiss = { send(SyncIntent.ShowNotes) },
         )
+        AppDialog.ChangePassphrase -> ChangePassphraseDialog(state.sync, send)
         AppDialog.DeleteAccount -> Question(
             title = "Delete your sync account?",
             text = "Everything in it is deleted from the server. Notes that are not open in a tab are deleted from this device too. This can not be undone.",

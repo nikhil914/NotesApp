@@ -3,7 +3,6 @@ package dev.nikhil.notepad.sync
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.io.encoding.Base64
 
 class SyncException(val problem: Problem, message: String, cause: Throwable? = null) : Exception(message, cause) {
     enum class Problem {
@@ -30,7 +29,13 @@ interface SyncConnection {
 internal data class SignInRequest(val idToken: String)
 
 @Serializable
-internal data class SignInAnswer(val token: String, val account: String)
+internal data class SignInAnswer(val token: String, val account: String, val key: String? = null)
+
+@Serializable
+internal data class KeyRequest(val key: String, val old: String?)
+
+@Serializable
+internal data class KeyAnswer(val key: String)
 
 @Serializable
 internal data class SyncChange(val kind: String, val id: String, val base: Long, val data: String?)
@@ -66,9 +71,9 @@ internal class SyncServer(address: String, private val connection: SyncConnectio
     suspend fun sync(token: String, request: SyncRequest): SyncAnswer =
         read(call("POST", "/v1/sync", token, json.encodeToString(SyncRequest.serializer(), request)), SyncAnswer.serializer())
 
-    fun pack(text: String): String = Base64.encode(connection.compress(text))
-
-    fun unpack(data: String): String = connection.expand(Base64.decode(data))
+    /** @return the locked key of the account from now on. It is another one when [old] was out of date. */
+    suspend fun setKey(token: String, key: String, old: String?): String =
+        read(call("PUT", "/v1/key", token, json.encodeToString(KeyRequest.serializer(), KeyRequest(key, old))), KeyAnswer.serializer()).key
 
     private suspend fun call(method: String, path: String, token: String?, body: String? = null): SyncReply {
         val reply = connection.call(method, address + path, token, body)

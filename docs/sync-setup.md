@@ -81,13 +81,26 @@ phone, add one more Android client with the SHA-1 of the debug key.
 
 ## D. Before a version with sync goes to Google Play
 
-13. Update the privacy policy: what is synced, that it is stored on Amazon Web Services in the region of step 6, how long, and how to
-    delete it.
+13. Add this to the privacy policy, with the region of step 6 and the address of step 10 filled in:
+
+    > **Sync (optional).** If you sign in with Google, NoteRead keeps your notes that are not saved as a file, and your places,
+    > bookmarks, highlights, notes and edits in books, the same on all your devices. They are encrypted on your device with a
+    > key that is protected by a passphrase only you know. Nobody else can read them, including the developer. If you forget the passphrase and
+    > have no device left that syncs, they can not be recovered.
+    >
+    > The sync server runs on Amazon Web Services in `[FILL IN: region]`. It stores the encrypted data, the ID number of your
+    > Google account, when you signed in last, and how large the items are and when they changed. It does not store your
+    > name, email address or passphrase. Amazon keeps technical logs of requests for up to a month. The data is not shared with anyone else
+    > or used for anything but sync.
+    >
+    > Data is kept until you delete it or your account. To delete the account and everything in it, use File > Sync account >
+    > Delete account in the app, or `[FILL IN: address of the site]`. It is gone from the server within a day. Text files, the books
+    > themselves and your settings are never uploaded.
 14. Change the forms as [google-play-app-content.md](google-play-app-content.md#with-sync) says.
 
 ## Try it
 
-- Sign in on two devices with the same account. Write a note on one, and open File > Synced notes on the other.
+- Sign in on two devices with the same account, choose a passphrase on the first and enter it on the second. Write a note on one, and open File > Synced notes on the other.
 - Change the same note on both while one is offline. Both texts have to be there afterwards.
 - Delete the account on the page of step 10, and see that the app asks to sign in again.
 
@@ -97,5 +110,6 @@ phone, add one more Android client with the SHA-1 of the debug key.
 | --- | --- |
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
+| "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
 | No "Sign in to sync…" in the menu | The build had no `SYNC_URL`, or no client ID for its platform. |
 | The sync server is busy | Amplify > the app > Monitoring, or CloudWatch > Log groups, has the errors. Notes are never written to the log. |

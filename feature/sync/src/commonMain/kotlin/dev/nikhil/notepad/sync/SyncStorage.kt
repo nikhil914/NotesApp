@@ -6,6 +6,8 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okio.ByteString.Companion.decodeHex
+import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -35,15 +37,19 @@ data class SyncItem(
     internal val key: String get() = "$kind-$id"
 }
 
-/** @property cursor number of the last change this device has seen. */
+/**
+ * @property lockedKey the key of the account as the server has it. Null when it has none yet.
+ * @property cursor number of the last change this device has seen.
+ */
 @Serializable
-data class SyncProfile(val account: String, val email: String, val cursor: Long = 0, val lastSync: Long = 0)
+data class SyncProfile(val account: String, val email: String, val lockedKey: String? = null, val cursor: Long = 0, val lastSync: Long = 0)
 
-/** Keeps what is synced on the device, one file for each item. Keep [folder] and the token out of backups. */
+/** Keeps what is synced on the device, one file for each item. Keep [folder] out of backups, because of the token and the key. */
 class SyncStorage(private val fileSystem: FileSystem, private val folder: Path, private val dispatcher: CoroutineDispatcher) {
     private val json = Json { ignoreUnknownKeys = true }
     private val items = folder / "items"
     private val token = folder / "session"
+    private val key = folder / "key"
     private val profile = folder / "account.json"
 
     internal suspend fun loadItems(): List<SyncItem> = withContext(dispatcher) {
@@ -60,15 +66,21 @@ class SyncStorage(private val fileSystem: FileSystem, private val folder: Path, 
         replace(profile, json.encodeToString(SyncProfile.serializer(), value))
     }
 
-    internal suspend fun loadToken(): String? = withContext(dispatcher) {
+    internal suspend fun loadToken(): String? = load(token)
+
+    internal suspend fun saveToken(value: String?) = withContext(dispatcher) { replace(token, value.orEmpty()) }
+
+    internal suspend fun loadKey(): ByteArray? = load(key)?.decodeHex()?.toByteArray()
+
+    internal suspend fun saveKey(value: ByteArray) = withContext(dispatcher) { replace(key, value.toByteString().hex()) }
+
+    private suspend fun load(path: Path): String? = withContext(dispatcher) {
         try {
-            fileSystem.read(token) { readUtf8() }.ifEmpty { null }
+            fileSystem.read(path) { readUtf8() }.ifEmpty { null }
         } catch (_: IOException) {
             null
         }
     }
-
-    internal suspend fun saveToken(value: String?) = withContext(dispatcher) { replace(token, value.orEmpty()) }
 
     internal suspend fun clear() = withContext(dispatcher) {
         try {

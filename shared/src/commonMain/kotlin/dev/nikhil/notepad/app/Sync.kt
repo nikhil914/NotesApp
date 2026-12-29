@@ -4,6 +4,7 @@ import dev.nikhil.notepad.data.AppStorage
 import dev.nikhil.notepad.data.SavedBook
 import dev.nikhil.notepad.sync.GoogleSignIn
 import dev.nikhil.notepad.sync.SyncConnection
+import dev.nikhil.notepad.sync.SyncCrypto
 import dev.nikhil.notepad.sync.SyncEngine
 import dev.nikhil.notepad.sync.SyncException
 import dev.nikhil.notepad.sync.SyncItem
@@ -22,7 +23,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 
 /** What sync needs from the platform. */
-class SyncSupport(val address: String, val connection: SyncConnection, val google: GoogleSignIn, val storage: SyncStorage)
+class SyncSupport(
+    val address: String,
+    val connection: SyncConnection,
+    val crypto: SyncCrypto,
+    val google: GoogleSignIn,
+    val storage: SyncStorage,
+)
+
+/** What the user has to do before anything is synced. */
+enum class PassphraseNeed { Choose, Enter }
 
 /** @property preview the first words of the text. */
 data class SyncedNote(val id: String, val title: String, val preview: String, val changedAt: Long, val isOpen: Boolean, val problem: SyncItem.Problem?)
@@ -30,6 +40,8 @@ data class SyncedNote(val id: String, val title: String, val preview: String, va
 /**
  * @property email the account in use. Null when nobody is signed in.
  * @property needsSignIn the session of the account ended.
+ * @property passphrase set until the user gave the passphrase on this device.
+ * @property isUnlocking the app is working on the passphrase, which takes a moment.
  * @property isSigningIn the user is choosing an account.
  * @property problem why the last try to sync failed.
  * @property lastSync when the server and this device were the same last. 0 when never.
@@ -40,6 +52,8 @@ data class SyncState(
     val isAvailable: Boolean = false,
     val email: String? = null,
     val needsSignIn: Boolean = false,
+    val passphrase: PassphraseNeed? = null,
+    val isUnlocking: Boolean = false,
     val isSigningIn: Boolean = false,
     val isRunning: Boolean = false,
     val problem: String? = null,
@@ -52,6 +66,8 @@ data class SyncState(
 
 sealed interface SyncIntent : AppIntent {
     data object SignIn : SyncIntent
+    data class SetPassphrase(val passphrase: String) : SyncIntent
+    data class ChangePassphrase(val passphrase: String) : SyncIntent
     data object SignOut : SyncIntent
     data object DeleteAccount : SyncIntent
     data object SyncNow : SyncIntent
@@ -92,7 +108,7 @@ internal class Sync(
     private val host: SyncHost,
 ) {
     private val engine = support?.let {
-        SyncEngine(it.address, it.connection, it.storage) { item, remote -> SyncedData.merge(item, remote, host::newId) }
+        SyncEngine(it.address, it.connection, it.crypto, it.storage) { item, remote -> SyncedData.merge(item, remote, host::newId) }
     }
 
     /** One thing at a time talks to the server. */
@@ -121,6 +137,11 @@ internal class Sync(
                     isAvailable = true,
                     email = engine.profile?.email,
                     needsSignIn = engine.profile != null && !engine.hasSession,
+                    passphrase = when {
+                        !engine.hasSession || engine.hasKey -> null
+                        engine.hasPassphrase -> PassphraseNeed.Enter
+                        else -> PassphraseNeed.Choose
+                    },
                     lastSync = engine.profile?.lastSync ?: 0,
                     refused = items.count { it.problem != null } + tabs.count(::isTooLong),
                     notes = if (now.dialog == AppDialog.SyncedNotes) notes(engine) else emptyList(),
@@ -139,6 +160,8 @@ internal class Sync(
         val engine = engine ?: return
         when (intent) {
             SyncIntent.SignIn -> signIn()
+            is SyncIntent.SetPassphrase -> unlock { setPassphrase(intent.passphrase) }
+            is SyncIntent.ChangePassphrase -> changePassphrase(intent.passphrase)
             SyncIntent.SignOut -> signOut()
             SyncIntent.DeleteAccount -> deleteAccount()
             SyncIntent.SyncNow -> {
@@ -207,7 +230,7 @@ internal class Sync(
         } catch (error: SyncException) {
             host.notify(error.message.orEmpty())
         }
-        if (engine.hasSession && engine.hasChanges) startSoon()
+        if (engine.canSync && engine.hasChanges) startSoon()
     }
 
     /** Brings a tab from the last session up to date. Returns false when its note is gone. */
@@ -307,7 +330,7 @@ internal class Sync(
 
     private fun start() {
         val engine = engine ?: return
-        if (!engine.hasSession || running?.isActive == true) return
+        if (!engine.canSync || running?.isActive == true) return
         timer?.cancel()
         running = scope.launch { lock.withLock { run(engine) } }
     }
@@ -380,6 +403,34 @@ internal class Sync(
         }
     }
 
+    private suspend fun unlock(action: suspend SyncEngine.() -> Boolean): Boolean {
+        val engine = engine ?: return false
+        if (state.value.sync.isUnlocking) return false
+        val wasNew = !engine.hasPassphrase
+        show { it.copy(isUnlocking = true, problem = null) }
+        var problem: String? = null
+        try {
+            val isRight = lock.withLock { engine.action() }
+            if (!isRight) problem = if (wasNew) "Another device just chose a passphrase for this account. Enter that one." else "This is not the passphrase of your account."
+        } catch (error: SyncException) {
+            problem = error.message
+        } finally {
+            show { it.copy(isUnlocking = false, problem = problem) }
+        }
+        if (problem == null) start()
+        return problem == null
+    }
+
+    private suspend fun changePassphrase(passphrase: String) {
+        val isDone = unlock {
+            changePassphrase(passphrase)
+            true
+        }
+        if (!isDone) return
+        state.update { it.copy(dialog = AppDialog.SyncAccount) }
+        host.notify("The passphrase was changed. Use the new one on your next device.")
+    }
+
     /** Stops waiting for an account. */
     fun dialogClosed() {
         signingIn?.cancel()
@@ -389,7 +440,7 @@ internal class Sync(
     private suspend fun signOut() {
         val engine = engine ?: return
         state.update { it.copy(dialog = null) }
-        withTimeoutOrNull(FINISH_MILLIS) { lock.withLock { if (engine.hasSession) run(engine) } }
+        withTimeoutOrNull(FINISH_MILLIS) { lock.withLock { if (engine.canSync) run(engine) } }
         lock.withLock {
             capture()
             reopen(engine.signOut())
