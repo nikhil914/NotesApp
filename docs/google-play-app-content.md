@@ -40,6 +40,23 @@ Not ticked, with the reason:
 - **Web browsing history**: the app asks the website the user named and nobody else. It does not report addresses.
 - **Crash logs, location, contacts, personal info, photos, audio, financial data**: no such code or permission.
 
+### With sync
+
+The answers above are for versions without sync. The first version that is built with a [sync server](sync-setup.md) needs these changes:
+
+| Question | Answer | Why |
+|---|---|---|
+| Account creation | **OAuth** | "Sign in with Google" in `SyncAccountDialog` makes an account on the server |
+| Link for deleting the account | the address of the Amplify site | `server/web/index.html`. In the app: File > Sync account > Delete account |
+| Do you provide a way for users to request that their data is deleted? | **Yes** | the same page |
+| Data types | also **Personal info > User IDs** (App functionality, Account management) | the server stores the number of the Google account. The email address is only shown on the device |
+| Data types | Files and docs, and Other user-generated content, now also because of sync | notes, and highlights and notes in books. Optional, because sync is |
+| App access | **All functionality is available**, with a note that sync needs any Google account | nothing else is behind the sign-in |
+| Account deletion | applies, see above | |
+
+"The developer receives nothing" is then no longer true: the notes are on a server you run. It is a service provider's
+(Amazon), which Google does not count as sharing. Change "No account" in the store text to "No account needed".
+
 ## Other forms
 
 | Form | Answer | Proof |
