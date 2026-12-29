@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore: ['docs/**', '**/*.md']
+    paths-ignore: ['docs/**', '**/*.md', 'server/**', 'amplify.yml']
   pull_request:
     paths: ['androidApp/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', '.github/workflows/release.yml']
   workflow_dispatch:
@@ -16,6 +16,13 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+
+# The sync server the app talks to. Without these the app has no sync. See docs/sync-setup.md.
+env:
+  NOTEPAD_SYNC_URL: ${{ vars.SYNC_URL }}
+  NOTEPAD_SYNC_WEB_CLIENT_ID: ${{ vars.SYNC_WEB_CLIENT_ID }}
+  NOTEPAD_SYNC_DESKTOP_CLIENT_ID: ${{ vars.SYNC_DESKTOP_CLIENT_ID }}
+  NOTEPAD_SYNC_DESKTOP_CLIENT_SECRET: ${{ secrets.SYNC_DESKTOP_CLIENT_SECRET }}
 
 jobs:
   version:
