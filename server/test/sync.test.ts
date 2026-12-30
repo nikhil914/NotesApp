@@ -207,3 +207,20 @@ test('refuses malformed requests', async () => {
   assert.equal((await call('POST', '/v1/sync', { cursor: 0, changes: [] })).status, 401)
   assert.equal((await call('GET', '/')).status, 404)
 })
+
+test('keeps the locked key of the account, and the first one wins', async () => {
+  const first = await call('POST', '/v1/sessions', { idToken: await idToken('ana') })
+  assert.equal(first.body.key, null)
+  const [phone, desktop] = [first.body.token, await signIn()]
+  const put = async (token: string, key: unknown, old: unknown) => call('PUT', '/v1/key', { key, old }, token)
+  const both = await Promise.all([put(phone, 'phone key', null), put(desktop, 'desktop key', null)])
+  assert.equal(both[0].body.key, both[1].body.key)
+  const key = both[0].body.key
+  assert.deepEqual((await put(phone, 'other', 'wrong old')).body, { key }, 'only who knows the key replaces it')
+  assert.deepEqual((await put(phone, 'locked again', key)).body, { key: 'locked again' })
+  await sync(phone, 0, note('a', 0, 'one'))
+  assert.equal((await call('POST', '/v1/sessions', { idToken: await idToken('ana') })).body.key, 'locked again')
+  assert.equal((await call('POST', '/v1/sessions', { idToken: await idToken('bob') })).body.key, null)
+  assert.equal((await put(phone, 'x'.repeat(2_001), 'locked again')).status, 400)
+  assert.equal((await call('PUT', '/v1/key', { key: 'a', old: null })).status, 401)
+})

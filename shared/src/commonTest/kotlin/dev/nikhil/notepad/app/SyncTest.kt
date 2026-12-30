@@ -12,6 +12,7 @@ import dev.nikhil.notepad.reader.BookFormat
 import dev.nikhil.notepad.reader.TextBook
 import dev.nikhil.notepad.sync.GoogleSignIn
 import dev.nikhil.notepad.sync.SyncConnection
+import dev.nikhil.notepad.sync.SyncCrypto
 import dev.nikhil.notepad.sync.SyncException
 import dev.nikhil.notepad.sync.SyncReply
 import dev.nikhil.notepad.sync.SyncStorage
@@ -33,8 +34,11 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.addJsonObject
+import okio.ByteString.Companion.toByteString
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
+import kotlin.io.encoding.Base64
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,6 +55,8 @@ class SyncTest {
     private class FakeServer {
         val accounts = HashMap<String, HashMap<Pair<String, String>, Stored>>()
         val sessions = HashMap<String, String>()
+        val keys = HashMap<String, String>()
+        val bodies = ArrayList<String>()
         var requests = 0
         var maxLength = Int.MAX_VALUE
         private var count = 0L
@@ -59,22 +65,33 @@ class SyncTest {
 
         fun answer(method: String, path: String, token: String?, body: String?): SyncReply {
             requests++
+            body?.let(bodies::add)
             if (method == "POST" && path == "/v1/sessions") {
                 val user = Json.parseToJsonElement(body!!).jsonObject.getValue("idToken").jsonPrimitive.content
                 val session = "session ${++count}"
                 sessions[session] = user
                 accounts.getOrPut(user) { HashMap() }
-                return SyncReply(200, """{"token":"$session","account":"$user"}""")
+                return SyncReply(200, buildJsonObject {
+                    put("token", session)
+                    put("account", user)
+                    put("key", keys[user]?.let(::JsonPrimitive) ?: JsonNull)
+                }.toString())
             }
             val user = sessions[token] ?: return SyncReply(401, """{"error":"signed_out"}""")
             if (method == "DELETE") {
                 if (path == "/v1/account") {
                     accounts.remove(user)
+                    keys.remove(user)
                     sessions.entries.removeAll { it.value == user }
                 } else {
                     sessions.remove(token)
                 }
                 return SyncReply(200, "{}")
+            }
+            if (path == "/v1/key") {
+                val request = Json.parseToJsonElement(body!!).jsonObject
+                if (keys[user] == request.getValue("old").jsonPrimitive.contentOrNull) keys[user] = request.getValue("key").jsonPrimitive.content
+                return SyncReply(200, buildJsonObject { put("key", keys[user]) }.toString())
             }
             return SyncReply(200, sync(accounts.getValue(user), Json.parseToJsonElement(body!!).jsonObject).toString())
         }
@@ -150,6 +167,27 @@ class SyncTest {
         override suspend fun modifiedAt(file: FileRef) = 1L
     }
 
+    /** Stands in for the real one of each platform, which has its own tests. Not safe at all. */
+    private object FakeCrypto : SyncCrypto {
+        override fun random(size: Int) = Random.nextBytes(size)
+        override fun normalize(text: String) = text
+        override suspend fun stretch(passphrase: ByteArray, salt: ByteArray, rounds: Int) = (passphrase + salt).toByteString().sha256().toByteArray()
+
+        private fun mix(key: ByteArray, nonce: ByteArray, data: ByteArray): ByteArray {
+            val pad = (key + nonce).toByteString().sha256()
+            return ByteArray(data.size) { (data[it].toInt() xor pad[it % pad.size].toInt()).toByte() }
+        }
+
+        private fun tag(key: ByteArray, data: ByteArray, context: ByteArray) = (key + data + context).toByteString().sha256().toByteArray()
+
+        override fun seal(key: ByteArray, nonce: ByteArray, data: ByteArray, context: ByteArray) = tag(key, data, context) + mix(key, nonce, data)
+
+        override fun open(key: ByteArray, nonce: ByteArray, sealed: ByteArray, context: ByteArray): ByteArray? {
+            val data = mix(key, nonce, sealed.copyOfRange(32, sealed.size))
+            return data.takeIf { tag(key, it, context).contentEquals(sealed.copyOf(32)) }
+        }
+    }
+
     private object Books : BookFormat {
         override fun accepts(fileName: String, bytes: ByteArray) = fileName.endsWith(".book")
         override suspend fun open(fileName: String, bytes: ByteArray): Book = TextBook("Moby", bytes.decodeToString())
@@ -162,7 +200,7 @@ class SyncTest {
 
     private fun TestScope.start(device: Device): NotepadStore {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val support = SyncSupport("https://sync.test/", device, device, SyncStorage(device.disk, "/private/sync".toPath(), dispatcher))
+        val support = SyncSupport("https://sync.test/", device, FakeCrypto, device, SyncStorage(device.disk, "/private/sync".toPath(), dispatcher))
         val store = NotepadStore(
             AppStorage(device.disk, "/app".toPath(), dispatcher), device, this, { "NOW" }, worker = dispatcher, bookFormats = listOf(Books), sync = support,
         )
@@ -180,6 +218,8 @@ class SyncTest {
         store.state.value.currentTab!!.document.setCaret(0)
         send(store, AppIntent.InsertText(text))
     }
+
+    private fun TestScope.signIn(store: NotepadStore) = send(store, SyncIntent.SignIn, SyncIntent.SetPassphrase(PASSPHRASE))
 
     /** Both directions, as after some minutes with both devices on. */
     private fun TestScope.sync(vararg stores: NotepadStore) = repeat(2) { stores.forEach { send(it, SyncIntent.SyncNow) } }
@@ -199,10 +239,10 @@ class SyncTest {
     fun aNoteReachesTheOtherDeviceAndComesBackChanged() = runTest {
         val a = start(phone)
         type(a, "milk")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         assertTrue(a.sync.isSignedIn)
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         assertEquals("1 note synced. Open them from File, Synced notes.", b.state.value.notice?.text)
         assertEquals(emptyList(), b.texts)
         openFirst(b)
@@ -230,9 +270,9 @@ class SyncTest {
     fun changesOnBothDevicesKeepBothTexts() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         openFirst(b)
         phone.isOnline = false
         type(a, "phone ")
@@ -251,7 +291,7 @@ class SyncTest {
     fun aLostAnswerDoesNotMakeACopy() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         phone.losesAnswers = true
         type(a, "two ")
         assertEquals("No connection to the sync server.", a.sync.problem)
@@ -270,9 +310,9 @@ class SyncTest {
     fun textTypedWhileARequestRunsIsKept() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         openFirst(b)
         type(b, "laptop ")
         phone.beforeAnswer = {
@@ -288,7 +328,7 @@ class SyncTest {
     fun closedNotesStayAndEmptyOnesGo() = runTest {
         val a = start(phone)
         type(a, "keep")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         send(a, AppIntent.CloseTab(a.state.value.activeTabId!!))
         assertNull(a.state.value.dialog)
         assertEquals(emptyList(), a.texts)
@@ -305,9 +345,9 @@ class SyncTest {
     fun aDeletedNoteClosesOnTheOtherDeviceUnlessItChangedThere() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         openFirst(b)
         send(a, SyncIntent.DeleteNote(notes(a).single().id))
         sync(a, b)
@@ -329,7 +369,7 @@ class SyncTest {
     fun aSavedNoteBecomesAFileAndTheNoteStays() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         phone.toSave = "one.txt"
         send(a, AppIntent.Save)
         type(a, "only in the file ")
@@ -345,10 +385,10 @@ class SyncTest {
     fun aChangeThatArrivedBeforeACrashIsInTheTabAfterwards() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         val session = phone.disk.read("/app/session.json".toPath()) { readUtf8() }
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         openFirst(b)
         type(b, "new ")
         val backups = phone.disk.list("/app/backups".toPath()).associateWith { phone.disk.read(it) { readUtf8() } }
@@ -366,7 +406,8 @@ class SyncTest {
     fun signingOutKeepsOpenAndUnsentNotes() = runTest {
         val a = start(phone)
         type(a, "open")
-        send(a, SyncIntent.SignIn, AppIntent.NewTab)
+        signIn(a)
+        send(a, AppIntent.NewTab)
         type(a, "closed and sent")
         send(a, AppIntent.CloseTab(a.state.value.activeTabId!!))
         phone.isOnline = false
@@ -385,14 +426,14 @@ class SyncTest {
     fun anEndedSessionKeepsEverythingUntilTheNextSignIn() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         server.sessions.clear()
         type(a, "two ")
         assertTrue(a.sync.needsSignIn)
         assertTrue(a.sync.isSignedIn)
         val again = start(phone)
         assertTrue(again.sync.needsSignIn)
-        send(again, SyncIntent.SignIn)
+        signIn(again)
         assertFalse(again.sync.needsSignIn)
         assertEquals(1, server.stored("ann", "note").size)
         assertEquals(listOf("two one"), again.texts)
@@ -402,12 +443,12 @@ class SyncTest {
     fun anotherAccountDoesNotGetClosedNotesOfTheFirst() = runTest {
         val a = start(phone)
         type(a, "ann's closed note")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         send(a, AppIntent.CloseTab(a.state.value.activeTabId!!))
         server.sessions.clear()
         sync(a)
         phone.user = "bob"
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         sync(a)
         assertEquals(emptyList(), notes(a))
         assertEquals(0, server.stored("bob", "note").size)
@@ -418,7 +459,8 @@ class SyncTest {
     fun deletingTheAccountEmptiesTheServer() = runTest {
         val a = start(phone)
         type(a, "one")
-        send(a, SyncIntent.SignIn, SyncIntent.DeleteAccount)
+        signIn(a)
+        send(a, SyncIntent.DeleteAccount)
         assertEquals(emptySet(), server.accounts.keys.toSet())
         assertFalse(a.sync.isSignedIn)
         assertEquals(listOf("one"), a.texts)
@@ -431,15 +473,19 @@ class SyncTest {
         send(a, SyncIntent.SignIn)
         assertFalse(a.sync.isSignedIn)
         assertFalse(a.sync.isSigningIn)
+        assertEquals("The sign-in was not finished. Try again.", a.sync.problem)
+        phone.user = "ann"
+        send(a, SyncIntent.SignIn)
+        assertTrue(a.sync.isSignedIn)
         assertNull(a.sync.problem)
     }
 
     @Test
     fun refusedNotesStayOnTheDeviceWithoutEndlessTries() = runTest {
-        server.maxLength = 200
+        server.maxLength = 500
         val a = start(phone)
-        type(a, "x".repeat(500))
-        send(a, SyncIntent.SignIn)
+        type(a, "x".repeat(1_000))
+        signIn(a)
         assertEquals(1, a.sync.refused)
         assertTrue(server.requests < 5)
         assertEquals(0, server.stored("ann", "note").size)
@@ -452,7 +498,7 @@ class SyncTest {
     fun aNoteThatGrowsTooLongIsNotCutBack() = runTest {
         val a = start(phone)
         type(a, "short")
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         type(a, "x".repeat(3_000_001))
         sync(a)
         assertEquals(1, a.sync.refused)
@@ -463,24 +509,26 @@ class SyncTest {
     @Test
     fun manyNotesComeInPages() = runTest {
         val a = start(phone)
-        send(a, SyncIntent.SignIn)
+        signIn(a)
         repeat(60) {
             send(a, AppIntent.NewTab)
             type(a, "note $it")
         }
         val b = start(laptop)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         assertEquals((0 until 60).map { "note $it" }.toSet(), notes(b).map { it.preview }.toSet())
     }
 
     @Test
     fun aBookGoesOnWhereTheOtherDeviceStopped() = runTest {
         val a = start(phone)
-        send(a, SyncIntent.SignIn, AppIntent.OpenFiles, ReaderIntent.GoTo(BookPlace(0, 30)), ReaderIntent.ToggleBookmark)
+        signIn(a)
+        send(a, AppIntent.OpenFiles, ReaderIntent.GoTo(BookPlace(0, 30)), ReaderIntent.ToggleBookmark)
         send(a, ReaderIntent.CloseBook)
         sync(a)
         val b = start(laptop)
-        send(b, SyncIntent.SignIn, AppIntent.OpenFiles)
+        signIn(b)
+        send(b, AppIntent.OpenFiles)
         val reader = assertNotNull(b.state.value.reader)
         assertEquals(30, reader.offset)
         assertEquals(1, reader.bookmarks.size)
@@ -500,14 +548,96 @@ class SyncTest {
         val b = start(laptop)
         send(a, AppIntent.OpenFiles, ReaderIntent.GoTo(BookPlace(0, 60)), ReaderIntent.ToggleBookmark)
         send(b, AppIntent.OpenFiles, ReaderIntent.GoTo(BookPlace(0, 5)), ReaderIntent.ToggleBookmark)
-        send(a, SyncIntent.SignIn, ReaderIntent.CloseBook)
+        signIn(a)
+        send(a, ReaderIntent.CloseBook)
         sync(a)
-        send(b, SyncIntent.SignIn)
+        signIn(b)
         sync(b, a)
         assertEquals(60, b.state.value.reader!!.offset)
         assertEquals(2, b.state.value.reader!!.bookmarks.size)
         send(a, AppIntent.OpenFiles)
         assertEquals(2, a.state.value.reader!!.bookmarks.size)
+    }
+
+    @Test
+    fun theServerSeesNoTextTitleOrBook() = runTest {
+        val a = start(phone)
+        type(a, "my secret diary")
+        signIn(a)
+        send(a, AppIntent.OpenFiles)
+        val bookId = a.state.value.reader!!.id
+        send(a, ReaderIntent.CloseBook)
+        sync(a)
+        assertEquals(1, server.stored("ann", "note").size)
+        assertEquals(1, server.stored("ann", "book").size)
+        val noteId = a.state.value.tabs.first().noteId!!
+        for (secret in listOf("secret", "Untitled", "Moby", bookId, noteId, PASSPHRASE)) {
+            assertTrue(server.bodies.none { secret in it || Base64.encode(secret.encodeToByteArray()).trimEnd('=').dropLast(1) in it }, secret)
+        }
+        val item = server.stored("ann", "note").values.single().data!!
+        assertFalse("secret" in Base64.decode(item).decodeToString())
+    }
+
+    @Test
+    fun nothingIsSentBeforeThePassphraseIsRight() = runTest {
+        val a = start(phone)
+        type(a, "one")
+        send(a, SyncIntent.SignIn)
+        assertEquals(PassphraseNeed.Choose, a.sync.passphrase)
+        send(a, SyncIntent.SyncNow)
+        assertEquals(0, server.stored("ann", "note").size)
+        send(a, SyncIntent.SetPassphrase(PASSPHRASE))
+        assertNull(a.sync.passphrase)
+        assertEquals(1, server.stored("ann", "note").size)
+
+        val b = start(laptop)
+        type(b, "two")
+        send(b, SyncIntent.SignIn)
+        assertEquals(PassphraseNeed.Enter, b.sync.passphrase)
+        send(b, SyncIntent.SetPassphrase("a wrong passphrase"))
+        assertEquals("This is not the passphrase of your account.", b.sync.problem)
+        assertEquals(1, server.stored("ann", "note").size)
+        // The question comes back after a restart.
+        val again = start(laptop)
+        assertEquals(PassphraseNeed.Enter, again.sync.passphrase)
+        send(again, SyncIntent.SetPassphrase(PASSPHRASE))
+        assertEquals(setOf("one", "two"), notes(again).map { it.preview }.toSet())
+        // But not once it was right.
+        assertNull(start(laptop).sync.passphrase)
+    }
+
+    @Test
+    fun twoNewDevicesAtOnceAgreeOnOnePassphrase() = runTest {
+        val a = start(phone)
+        val b = start(laptop)
+        send(a, SyncIntent.SignIn)
+        send(b, SyncIntent.SignIn)
+        assertEquals(PassphraseNeed.Choose, b.sync.passphrase)
+        send(a, SyncIntent.SetPassphrase(PASSPHRASE))
+        send(b, SyncIntent.SetPassphrase("something else entirely"))
+        assertEquals(PassphraseNeed.Enter, b.sync.passphrase)
+        send(b, SyncIntent.SetPassphrase(PASSPHRASE))
+        assertNull(b.sync.passphrase)
+    }
+
+    @Test
+    fun aDeviceThatSyncsCanChangeAForgottenPassphrase() = runTest {
+        val a = start(phone)
+        type(a, "one")
+        signIn(a)
+        val b = start(laptop)
+        signIn(b)
+        send(a, SyncIntent.ChangePassphrase("first new passphrase"))
+        // This one does not know about the first change yet.
+        send(b, SyncIntent.ChangePassphrase("second new passphrase"))
+        type(a, "still ")
+        sync(a, b)
+        assertEquals(listOf("still one"), notes(b).map { it.preview })
+        val c = start(Device(server))
+        send(c, SyncIntent.SignIn, SyncIntent.SetPassphrase(PASSPHRASE))
+        assertEquals(PassphraseNeed.Enter, c.sync.passphrase)
+        send(c, SyncIntent.SetPassphrase("second new passphrase"))
+        assertEquals(listOf("still one"), notes(c).map { it.preview })
     }
 
     @Test
@@ -525,6 +655,7 @@ class SyncTest {
     }
 
     private companion object {
+        const val PASSPHRASE = "four words are enough"
         val BOOK = (1..10).joinToString("\n\n") { "Paragraph $it of the whale story." }
     }
 }

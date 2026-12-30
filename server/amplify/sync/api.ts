@@ -32,6 +32,11 @@ export function createApi(service: SyncService, checkGoogle: GoogleCheck) {
       case 'DELETE /v1/sessions':
         await service.signOut(token(event))
         return {}
+      case 'PUT /v1/key': {
+        const { key, old } = body(event)
+        if (!isKey(key) || (old !== null && !isKey(old))) throw new ApiError(400, 'bad_request')
+        return { key: await service.setKey(token(event), key, old) }
+      }
       case 'POST /v1/sync': {
         const { cursor, changes } = body(event)
         if (!isCount(cursor) || !Array.isArray(changes) || changes.length > limits.changesPerRequest) throw new ApiError(400, 'bad_request')
@@ -56,6 +61,8 @@ function change(value: any): Change {
   if (!isValid) throw new ApiError(400, 'bad_request')
   return { kind, id, base, data: data === null ? null : Buffer.from(data, 'base64') }
 }
+
+const isKey = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= limits.keyLength
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 

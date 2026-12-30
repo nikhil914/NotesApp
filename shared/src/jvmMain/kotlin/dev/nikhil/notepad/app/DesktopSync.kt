@@ -1,6 +1,7 @@
 package dev.nikhil.notepad.app
 
 import dev.nikhil.notepad.sync.BrowserSignIn
+import dev.nikhil.notepad.sync.JavaCrypto
 import dev.nikhil.notepad.sync.SyncConfig
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.sync.UrlSyncConnection
@@ -14,6 +15,7 @@ internal fun desktopSync(folder: File): SyncSupport? {
     return SyncSupport(
         config.address,
         UrlSyncConnection(Dispatchers.IO),
+        JavaCrypto(Dispatchers.Default),
         BrowserSignIn(config, Dispatchers.IO),
         SyncStorage(FileSystem.SYSTEM, File(folder, "sync").toOkioPath(), Dispatchers.IO),
     )

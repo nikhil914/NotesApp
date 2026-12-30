@@ -19,6 +19,7 @@ import dev.nikhil.notepad.narrator.UrlHttpCaller
 import dev.nikhil.notepad.reader.PdfiumEngine
 import dev.nikhil.notepad.reader.UrlWebSource
 import dev.nikhil.notepad.sync.CredentialSignIn
+import dev.nikhil.notepad.sync.JavaCrypto
 import dev.nikhil.notepad.sync.SyncConfig
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.sync.UrlSyncConnection
@@ -58,6 +59,7 @@ private fun androidSync(context: Context, activity: () -> Activity?): SyncSuppor
     return SyncSupport(
         config.address,
         UrlSyncConnection(Dispatchers.IO),
+        JavaCrypto(Dispatchers.Default),
         CredentialSignIn(context, config, activity),
         SyncStorage(FileSystem.SYSTEM, File(context.noBackupFilesDir, "sync").toOkioPath(), Dispatchers.IO),
     )

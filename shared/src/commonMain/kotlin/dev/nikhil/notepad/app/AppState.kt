@@ -112,6 +112,7 @@ sealed interface AppDialog {
     data object SyncedNotes : AppDialog
     data class DeleteNote(val id: String, val title: String) : AppDialog
     data object DeleteAccount : AppDialog
+    data object ChangePassphrase : AppDialog
     data object Macros : AppDialog
     data object Shortcuts : AppDialog
     data object About : AppDialog

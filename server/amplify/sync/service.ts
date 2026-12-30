@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { TransactionCanceledException, type DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { BatchWriteCommand, DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb'
+import { ConditionalCheckFailedException, TransactionCanceledException, type DynamoDBClient } from '@aws-sdk/client-dynamodb'
+import { BatchWriteCommand, DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { ApiError } from './errors.js'
 
 /*
@@ -9,9 +9,12 @@ import { ApiError } from './errors.js'
  *   pk             sk                what
  *   GOOGLE#<sub>   user              the account of a Google user
  *   SESSION#<hash> session           who a session token belongs to, until `expires`
- *   DATA#<account> account           `last` change number, `bytes` and `items` in use
+ *   DATA#<account> account           `last` change number, `bytes` and `items` in use, and the locked `key`
  *   DATA#<account> item#<kind>#<id>  one synced item, with the number of its last change in `seq`
  *   DELETED        <account>         an account whose items still have to be deleted
+ *
+ * The devices encrypt every item, and its name. `key` opens them, but only together with the user's passphrase, which
+ * never gets here.
  *
  * The index `changes` sorts the items of an account by `seq`. Only items have one.
  */
@@ -25,6 +28,8 @@ export const limits = {
   /** Compressed bytes of one answer. Lambda sends at most 6 MB, and base64 adds a third. */
   answerBytes: 3_000_000,
   answerItems: 100,
+  /** Characters of the locked key. */
+  keyLength: 2_000,
   sessionSeconds: 90 * 24 * 3600,
 }
 
@@ -64,6 +69,7 @@ interface Account {
   last: number
   bytes: number
   items: number
+  key?: string
 }
 
 const itemKey = (kind: string, id: string) => `item#${kind}#${id}`
@@ -81,7 +87,7 @@ export class SyncService {
   }
 
   /** Creates the account on the first sign-in. The token is only returned here, and stored as a hash. */
-  async signIn(googleId: string): Promise<{ token: string; account: string }> {
+  async signIn(googleId: string): Promise<{ token: string; account: string; key: string | null }> {
     const account = (await this.findAccount(googleId)) ?? (await this.createAccount(googleId))
     const token = randomBytes(32).toString('base64url')
     await this.db.send(
@@ -90,7 +96,34 @@ export class SyncService {
         Item: { pk: `SESSION#${hash(token)}`, sk: 'session', account, googleId, expires: this.seconds() + limits.sessionSeconds },
       }),
     )
-    return { token, account }
+    return { token, account, key: (await this.account(account))?.key ?? null }
+  }
+
+  /**
+   * Keeps the locked key of the account. Changing the passphrase locks the same key again.
+   *
+   * @param old what the device replaces. Null for the first key.
+   * @returns the key from now on, which is another one when a different device was faster.
+   */
+  async setKey(token: string, key: string, old: string | null): Promise<string> {
+    const { account } = await this.session(token)
+    try {
+      await this.db.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { pk: `DATA#${account}`, sk: 'account' },
+          UpdateExpression: 'SET #key = :key',
+          ConditionExpression: old === null ? 'attribute_exists(pk) AND attribute_not_exists(#key)' : '#key = :old',
+          ExpressionAttributeNames: { '#key': 'key' },
+          ExpressionAttributeValues: { ':key': key, ...(old === null ? {} : { ':old': old }) },
+        }),
+      )
+      return key
+    } catch (error) {
+      const now = error instanceof ConditionalCheckFailedException ? (await this.account(account))?.key : undefined
+      if (now === undefined) throw error
+      return now
+    }
   }
 
   async signOut(token: string): Promise<void> {

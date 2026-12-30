@@ -43,10 +43,17 @@ in the settings below and not into the repository, so that a copy of the project
 4. Create an account at https://aws.amazon.com/ and turn on two-step sign-in for it.
 5. Open **Billing and Cost Management > Budgets**, and create a budget from the template "Monthly cost budget" with 1 dollar
    and your email address.
-6. Choose a region near your users at the top right, for example `ap-south-1` (Mumbai).
-7. Open **AWS Amplify > Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
+6. Look at the region at the top right. A new account is tied to one region, for example `eu-north-1` (Stockholm). Use
+   that one. If your account lets you choose, take one near your users, for example `ap-south-1` (Mumbai).
+7. Open **Amplify Hosting**, the earlier Amplify: https://eu-north-1.console.aws.amazon.com/amplify/apps?region=eu-north-1
+   (put the region of step 6 in both places). The address has to contain `/amplify/`. The new Amplify, with `/amplifygen3/` in the
+   address and a screen "Configure your app", does not read `amplify.yml` and does not deploy this server.
+   Choose **Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
    - Check **My app is a monorepo** and enter `server`.
-   - The build settings come from `amplify.yml`. If Amplify asks for a service role, let it create one.
+   - The build settings come from `amplify.yml`.
+   - The app needs a service role. If Amplify offers to create one, accept. Otherwise create it under **IAM > Roles > Create
+     role > AWS service > Amplify**, with the use case **Amplify - Backend Deployment** and the policy
+     `AmplifyBackendDeployFullAccess`, and choose it in the app under **App settings > IAM roles > Service role**.
    - Under **Advanced settings** add these environment variables:
 
      | Variable | Value |
@@ -56,7 +63,9 @@ in the settings below and not into the repository, so that a copy of the project
      | `AMPLIFY_DIFF_DEPLOY` | `true`, so that changes to the app alone do not build the server |
      | `AMPLIFY_DIFF_DEPLOY_ROOT` | `server` |
 
-8. **Save and deploy.** The first time takes about 10 minutes.
+8. Prepare the region once: open https://eu-north-1.console.aws.amazon.com/amplify/create/bootstrap?region=eu-north-1 (with your
+   region) and confirm. It is done when CloudFormation shows the stack `CDKToolkit` as `CREATE_COMPLETE`. The service role is
+   not allowed to do this. Then **Save and deploy**, or **Redeploy this version**. The first time takes about 10 minutes.
 9. Open the address of the site with `/config.js` at the end, for example `https://main.d123.amplifyapp.com/config.js`. It shows
    `syncUrl`, the address of the server.
 10. Go back to the web client of step 3 and add the address of the site, without anything after `.com`, to **Authorized
@@ -81,13 +90,26 @@ phone, add one more Android client with the SHA-1 of the debug key.
 
 ## D. Before a version with sync goes to Google Play
 
-13. Update the privacy policy: what is synced, that it is stored on Amazon Web Services in the region of step 6, how long, and how to
-    delete it.
+13. Add this to the privacy policy, with the region of step 6 and the address of step 10 filled in:
+
+    > **Sync (optional).** If you sign in with Google, NoteRead keeps your notes that are not saved as a file, and your places,
+    > bookmarks, highlights, notes and edits in books, the same on all your devices. They are encrypted on your device with a
+    > key that is protected by a passphrase only you know. Nobody else can read them, including the developer. If you forget the passphrase and
+    > have no device left that syncs, they can not be recovered.
+    >
+    > The sync server runs on Amazon Web Services in `[FILL IN: region]`. It stores the encrypted data, the ID number of your
+    > Google account, when you signed in last, and how large the items are and when they changed. It does not store your
+    > name, email address or passphrase. Amazon keeps technical logs of requests for up to a month. The data is not shared with anyone else
+    > or used for anything but sync.
+    >
+    > Data is kept until you delete it or your account. To delete the account and everything in it, use File > Sync account >
+    > Delete account in the app, or `[FILL IN: address of the site]`. It is gone from the server within a day. Text files, the books
+    > themselves and your settings are never uploaded.
 14. Change the forms as [google-play-app-content.md](google-play-app-content.md#with-sync) says.
 
 ## Try it
 
-- Sign in on two devices with the same account. Write a note on one, and open File > Synced notes on the other.
+- Sign in on two devices with the same account, choose a passphrase on the first and enter it on the second. Write a note on one, and open File > Synced notes on the other.
 - Change the same note on both while one is offline. Both texts have to be there afterwards.
 - Delete the account on the page of step 10, and see that the app asks to sign in again.
 
@@ -95,7 +117,11 @@ phone, add one more Android client with the SHA-1 of the debug key.
 
 | What you see | Reason |
 | --- | --- |
+| The build stops at `Missing script: "build"` | The app was made in the new Amplify, which does not read `amplify.yml`. Make it again as in step 7. |
+| The build stops at `Unable to resolve AWS account to use` | The app has no service role, see step 7. |
+| The build says that the region "has not been bootstrapped" | Step 8 is missing for this region. |
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
+| "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
 | No "Sign in to sync…" in the menu | The build had no `SYNC_URL`, or no client ID for its platform. |
 | The sync server is busy | Amplify > the app > Monitoring, or CloudWatch > Log groups, has the errors. Notes are never written to the log. |
