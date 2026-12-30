@@ -17,9 +17,10 @@ begin() { echo "=== $1"; adb shell am force-stop $P; adb shell am start -W -a an
 end() { sleep 4; top; texts; sleep 12; echo "LATER"; texts; }
 adb install androidApp/build/outputs/apk/release/androidApp-release.apk > /dev/null
 adb logcat -c
-begin "back"; adb shell input keyevent BACK; end
-begin "opened again from its icon"; adb shell input keyevent HOME; sleep 2; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $M; end
-begin "process killed"; adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; top; adb shell input keyevent APP_SWITCH; sleep 2; adb shell input tap 540 1100; sleep 3; adb shell input keyevent BACK; end
-tap Log; sleep 1; texts; tap "Open as note"; texts
+ready() { for i in $(seq 30); do dump; grep -q 'Forgot email\|Create account' out/u.xml && break; sleep 3; done; top; }
+begin "back"; ready; adb shell input keyevent BACK; sleep 2; adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q gms && adb shell input keyevent BACK; end
+tap Log; texts; tap Close
+adb shell pm clear $P > /dev/null
+begin "opened again from its icon"; ready; adb shell input keyevent HOME; sleep 2; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $M; end
 adb root > /dev/null; sleep 4; echo "=== the log"; adb shell cat /data/data/$P/no_backup/sync-log.txt | sed 's/^/LOG /' | tail -n 330
 adb logcat -d | grep -E "FATAL|E AndroidRuntime|CredMan|CredentialManager|HiddenActivity|GetSignIn|CredProv" | tail -40
