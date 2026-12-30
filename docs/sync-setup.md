@@ -44,7 +44,10 @@ in the settings below and not into the repository, so that a copy of the project
 5. Open **Billing and Cost Management > Budgets**, and create a budget from the template "Monthly cost budget" with 1 dollar
    and your email address.
 6. Choose a region near your users at the top right, for example `ap-south-1` (Mumbai).
-7. Open **AWS Amplify > Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
+7. Open **Amplify Hosting**, the earlier Amplify: https://ap-south-1.console.aws.amazon.com/amplify/apps?region=ap-south-1
+   (put your region in both places). The address has to contain `/amplify/`. The new Amplify, with `/amplifygen3/` in the
+   address and a screen "Configure your app", does not read `amplify.yml` and does not deploy this server.
+   Choose **Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
    - Check **My app is a monorepo** and enter `server`.
    - The build settings come from `amplify.yml`. If Amplify asks for a service role, let it create one.
    - Under **Advanced settings** add these environment variables:
@@ -108,6 +111,7 @@ phone, add one more Android client with the SHA-1 of the debug key.
 
 | What you see | Reason |
 | --- | --- |
+| The build stops at `Missing script: "build"` | The app was made in the new Amplify, which does not read `amplify.yml`. Make it again as in step 7. |
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
 | "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
