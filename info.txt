@@ -1,0 +1,21 @@
+﻿10:06:15 NoteRead-1.1.2.msix 87755750 sdk C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64
+Done Adding Additional Store
+Successfully signed: signed.msix
+
+10:06:22 installed NoteRead_1.1.2.0_x64__9c92n3fea18rp Ok
+10:06:44 still running after closing: 0
+10:06:44 private: \Microsoft, \NoteRead Data, \NoteRead Data\backups, \NoteRead Data\open.lock, \NoteRead Data\open.port, \NoteRead Data\session.json, \NoteRead Data\backups\54731941-534b-411a-907e-b9b7e42de97a.txt
+10:06:44 real folder there: False
+10:06:54 type AppXkavcz9xjdmmk6h29tcrpj4ngw6c7qa0q
+10:06:54 file: True 0
+10:07:00 processes: 2
+10:07:08 saved: Saved from the package
+10:07:13 still running after closing: 0
+10:07:13 file: True 0
+10:07:39 listening on 127.0.0.1:64272
+10:07:39 listening on 127.0.0.1:64265
+10:07:44 still running after closing: 0
+10:07:44 file: True 0
+10:09:13 still running after closing: 0
+10:09:13 kit: True
+10:10:06 after uninstall: package 0, private False
