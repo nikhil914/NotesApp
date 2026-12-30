@@ -15,7 +15,7 @@ texts() { dump; grep -oE '(text|content-desc)="[^"]+"' out/u.xml | tr '\n' ' '; 
 adb install androidApp/build/outputs/apk/release/androidApp-release.apk
 adb logcat -c; adb shell am start -W -n $P/dev.nikhil.notepad.android.MainActivity; sleep 8
 shot 1; texts
-tap Menu; shot 2; texts; tap File; shot 3; tap "Sign in to sync…"; shot 4; tap "Sign in with Google"; sleep 8; shot 5; texts
+tap File; shot 3; tap "Sign in to sync…"; shot 4; tap "Sign in with Google"; sleep 8; shot 5; texts
 adb shell dumpsys activity activities | grep ResumedActivity; adb shell input keyevent BACK; sleep 3; shot 6; texts
 adb shell pidof $P && echo ALIVE
 adb logcat -d | grep -E "FATAL|AndroidRuntime|CredMan|CredentialManager|GetSignIn" | tail -40
