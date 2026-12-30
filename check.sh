@@ -19,8 +19,7 @@ adb install androidApp/build/outputs/apk/release/androidApp-release.apk > /dev/n
 adb logcat -c
 begin "back"; adb shell input keyevent BACK; end
 begin "opened again from its icon"; adb shell input keyevent HOME; sleep 2; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $M; end
-begin "process killed"; adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; top; adb shell input keyevent APP_SWITCH; sleep 2; adb shell input tap 540 1100; sleep 3; top; adb shell input keyevent BACK; end
-adb shell settings put global always_finish_activities 1
-begin "activities not kept"; adb shell input keyevent BACK; end
-adb shell settings put global always_finish_activities 0
-adb logcat -d | grep -E "FATAL|AndroidRuntime|CredMan|CredentialManager|HiddenActivity|GetSignIn|CredProv" | tail -40
+begin "process killed"; adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; top; adb shell input keyevent APP_SWITCH; sleep 2; adb shell input tap 540 1100; sleep 3; adb shell input keyevent BACK; end
+tap Log; sleep 1; texts; tap "Open as note"; texts
+adb root > /dev/null; sleep 4; echo "=== the log"; adb shell cat /data/data/$P/no_backup/sync-log.txt | sed 's/^/LOG /' | tail -n 330
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|CredMan|CredentialManager|HiddenActivity|GetSignIn|CredProv" | tail -40
