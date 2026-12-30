@@ -109,6 +109,8 @@ sealed interface AppDialog {
     data object BookNote : AppDialog
     data class EditParagraph(val block: Int) : AppDialog
     data object SyncAccount : AppDialog
+    data class SyncLog(val text: String) : AppDialog
+    data class SignInFailed(val reason: String) : AppDialog
     data object SyncedNotes : AppDialog
     data class DeleteNote(val id: String, val title: String) : AppDialog
     data object DeleteAccount : AppDialog

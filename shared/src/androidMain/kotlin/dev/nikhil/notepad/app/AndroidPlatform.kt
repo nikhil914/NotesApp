@@ -1,6 +1,7 @@
 package dev.nikhil.notepad.app
 
 import android.app.Activity
+import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -18,9 +19,11 @@ import dev.nikhil.notepad.narrator.SynthesizedSpeech
 import dev.nikhil.notepad.narrator.UrlHttpCaller
 import dev.nikhil.notepad.reader.PdfiumEngine
 import dev.nikhil.notepad.reader.UrlWebSource
+import dev.nikhil.notepad.sync.AndroidSyncDetails
 import dev.nikhil.notepad.sync.CredentialSignIn
 import dev.nikhil.notepad.sync.JavaCrypto
 import dev.nikhil.notepad.sync.SyncConfig
+import dev.nikhil.notepad.sync.SyncLog
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.sync.UrlSyncConnection
 import dev.nikhil.notepad.translate.MlKitEngine
@@ -56,12 +59,15 @@ fun androidPlatform(context: Context, activity: () -> Activity?): AppPlatform {
 /** A second device that starts from a backup of this one needs its own session, so nothing of this goes into backups. */
 private fun androidSync(context: Context, activity: () -> Activity?): SyncSupport? {
     val config = SyncConfig.builtIn?.takeIf { it.webClientId.isNotEmpty() } ?: return null
+    val log = SyncLog(FileSystem.SYSTEM, File(context.noBackupFilesDir, "sync-log.txt").toOkioPath(), AndroidSyncDetails(context, config))
+    (context as? Application)?.let { AndroidSyncDetails.watch(it, log) }
     return SyncSupport(
         config.address,
         UrlSyncConnection(Dispatchers.IO),
         JavaCrypto(Dispatchers.Default),
-        CredentialSignIn(context, config, activity),
+        CredentialSignIn(context, config, log, activity),
         SyncStorage(FileSystem.SYSTEM, File(context.noBackupFilesDir, "sync").toOkioPath(), Dispatchers.IO),
+        log,
     )
 }
 

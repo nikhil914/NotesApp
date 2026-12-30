@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.IOException
@@ -75,6 +76,14 @@ class AppStorage(
 
     suspend fun saveBook(book: SavedBook) = write("books/${book.id}.json", SavedBook.serializer(), book)
 
+    /** @return why the last sign-in failed, empty when the app ended in the middle of one, or null when there is nothing to tell. */
+    suspend fun loadSignInProblem(): String? = read(SIGN_IN_FILE, String.serializer())
+
+    suspend fun saveSignInProblem(problem: String?) {
+        if (problem != null) return write(SIGN_IN_FILE, String.serializer(), problem)
+        locked { fileSystem.delete(directory / SIGN_IN_FILE, mustExist = false) }
+    }
+
     private suspend fun <T> read(name: String, serializer: KSerializer<T>): T? = locked {
         try {
             json.decodeFromString(serializer, fileSystem.read(directory / name) { readUtf8() })
@@ -100,6 +109,10 @@ class AppStorage(
     private fun backupName(id: String) = id.filter { it.isLetterOrDigit() || it == '-' } + ".txt"
 
     private suspend fun <T> locked(block: () -> T): T = withContext(dispatcher) { lock.withLock { block() } }
+
+    private companion object {
+        const val SIGN_IN_FILE = "sign-in.json"
+    }
 }
 
 /** Newest first, one entry per file. */

@@ -1,0 +1,4 @@
+• Fixed: a Google sign-in that did not work could end without a word. The reason now has its own window.
+• Sync, if you want it: sign in with Google to have your notes, and your place, bookmarks and highlights in books, on your other devices. Everything is encrypted on your device with a passphrase only you know. Files and the books themselves stay where they are.
+• Without signing in, the app works as before.
+• New: the sync window has a log of the sign-in, for when it does not work.

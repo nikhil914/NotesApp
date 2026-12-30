@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -52,6 +53,7 @@ internal fun SyncAccountDialog(sync: SyncState, close: () -> Unit, send: (AppInt
         "Sync",
         close,
         buttons = {
+            TextButton({ send(SyncIntent.ShowLog) }, enabled = !sync.isSigningIn) { Text("Log") }
             TextButton(close) { Text(if (sync.isSigningIn) "Cancel" else "Close") }
             if (sync.isSignedIn && !sync.needsSignIn && sync.passphrase == null) Button({ send(SyncIntent.SyncNow) }, enabled = !sync.isRunning) { Text("Sync now") }
         },
@@ -96,6 +98,55 @@ internal fun SyncAccountDialog(sync: SyncState, close: () -> Unit, send: (AppInt
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SyncLogDialog(text: String, send: (AppIntent) -> Unit) {
+    val clipboard = rememberEditorClipboard()
+    val lines = remember(text) { text.lines() }
+    val close = { send(AppIntent.ShowDialog(AppDialog.SyncAccount)) }
+    DialogFrame(
+        "Sign-in log",
+        close,
+        buttons = {
+            TextButton({ clipboard.copy(text) }) { Text("Copy") }
+            TextButton({ send(SyncIntent.LogToNote) }) { Text("Open as note") }
+            TextButton(close) { Text("Close") }
+        },
+    ) {
+        Text(
+            "What the app did to sign in and sync. It stays on this device until you share it. Your address, passphrase and notes are not in it.",
+            Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        LazyColumn(Modifier.weight(1f, fill = false).padding(horizontal = 24.dp), rememberLazyListState(lines.lastIndex)) {
+            items(lines) { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+/** A window of its own, because the reason is easy to miss in the other one after Google's window closes. */
+@Composable
+internal fun SignInFailedDialog(reason: String, send: (AppIntent) -> Unit) {
+    val clipboard = rememberEditorClipboard()
+    val close = { send(SyncIntent.SignInFailureRead) }
+    DialogFrame(
+        "Sign-in failed",
+        close,
+        buttons = {
+            TextButton({ send(SyncIntent.ShowLog) }) { Text("Log") }
+            TextButton({ clipboard.copy(reason) }) { Text("Copy") }
+            TextButton(close) { Text("Close") }
+            Button({ send(SyncIntent.SignIn) }, Modifier.padding(start = 4.dp)) { Text("Try again") }
+        },
+        properties = DialogProperties(dismissOnClickOutside = false),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            SelectionContainer {
+                Text(reason, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
