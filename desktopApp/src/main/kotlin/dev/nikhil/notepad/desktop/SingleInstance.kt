@@ -4,27 +4,27 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import java.io.File
 import java.io.IOException
-import java.net.StandardProtocolFamily
-import java.net.UnixDomainSocketAddress
-import java.nio.ByteBuffer
-import java.nio.channels.Channels
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
-import java.nio.channels.ServerSocketChannel
-import java.nio.channels.SocketChannel
 import java.nio.file.StandardOpenOption
+import java.util.UUID
 import kotlin.concurrent.thread
 
 /**
  * Keeps one running app per user. Windows and Linux start a new process for every file opened from a file manager,
  * and two processes would overwrite each other's saved session.
  *
- * The first process holds a file lock, which the system releases even after a crash, and listens on a local socket.
- * Later ones send their files there and end.
+ * The first process holds a file lock, which the system releases even after a crash, and listens on a port of this computer.
+ * Later ones send their files there and end. A socket file would not work for all: in the package of the Microsoft
+ * Store Windows moves the app's files to another folder, where the later process does not find the socket.
  */
 internal class SingleInstance(private val directory: File) {
-    private val address = UnixDomainSocketAddress.of(File(directory, "open.sock").path)
+    /** The port and a key. Other users of this computer can reach the port, but not read this file. */
+    private val address = File(directory, "open.port")
     private val handedOver = Channel<List<File>>(Channel.UNLIMITED)
     private var lock: FileLock? = null
 
@@ -67,40 +67,49 @@ internal class SingleInstance(private val directory: File) {
     }
 
     private fun listen() {
-        address.path.toFile().delete()
-        val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(address)
+        val server = ServerSocket(0, 0, InetAddress.getLoopbackAddress())
+        val key = UUID.randomUUID().toString()
+        address.writeText("${server.localPort} $key")
         thread(isDaemon = true, name = "open-files") {
             while (true) {
                 try {
-                    server.accept().use(::receive)
+                    server.accept().use { receive(it, key) }
                 } catch (_: IOException) {
-                    if (!server.isOpen) break
+                    if (server.isClosed) break
                 }
             }
         }
     }
 
-    private fun receive(client: SocketChannel) {
-        val text = Channels.newInputStream(client).readBytes().decodeToString()
-        handedOver.trySend(text.split(SEPARATOR).filter(String::isNotEmpty).map(::File))
-        client.write(ByteBuffer.wrap(byteArrayOf(RECEIVED)))
+    private fun receive(client: Socket, key: String) {
+        client.soTimeout = TIMEOUT_MILLIS
+        val parts = client.getInputStream().readBytes().decodeToString().split(SEPARATOR)
+        if (parts.first() != key) return
+        handedOver.trySend(parts.drop(1).filter(String::isNotEmpty).map(::File))
+        client.getOutputStream().write(RECEIVED)
     }
 
     private fun send(files: List<File>): Boolean = try {
-        SocketChannel.open(address).use { server ->
-            val message = ByteBuffer.wrap(files.joinToString(SEPARATOR.toString()) { it.absolutePath }.encodeToByteArray())
-            while (message.hasRemaining()) server.write(message)
+        val (port, key) = address.readText().split(' ')
+        Socket(InetAddress.getLoopbackAddress(), port.toInt()).use { server ->
+            server.soTimeout = TIMEOUT_MILLIS
+            server.getOutputStream().write((listOf(key) + files.map { it.absolutePath }).joinToString(SEPARATOR.toString()).encodeToByteArray())
             server.shutdownOutput()
-            server.read(ByteBuffer.allocate(1)) == 1
+            server.getInputStream().read() == RECEIVED
         }
     } catch (_: IOException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false // The file is not written completely yet.
+    } catch (_: IndexOutOfBoundsException) {
         false
     }
 
     private companion object {
         const val ATTEMPTS = 25
         const val RETRY_MILLIS = 200L
-        const val RECEIVED: Byte = 1
+        const val TIMEOUT_MILLIS = 2_000
+        const val RECEIVED = 1
         /** The one character that no file name can contain. */
         const val SEPARATOR = '\u0000'
     }
