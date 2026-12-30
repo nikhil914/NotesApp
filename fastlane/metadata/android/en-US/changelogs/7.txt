@@ -1,0 +1,3 @@
+• Fixed: Google sign-in on Android could end without saying why. It now shows Google's reason.
+• Sync, if you want it: sign in with Google to have your notes, and your place, bookmarks and highlights in books, on your other devices. Everything is encrypted on your device with a passphrase only you know. Files and the books themselves stay where they are.
+• Without signing in, the app works as before.
