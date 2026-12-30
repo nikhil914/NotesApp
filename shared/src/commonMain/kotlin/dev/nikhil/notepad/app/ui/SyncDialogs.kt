@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.PassphraseNeed
@@ -52,8 +55,13 @@ internal fun SyncAccountDialog(sync: SyncState, close: () -> Unit, send: (AppInt
             TextButton(close) { Text(if (sync.isSigningIn) "Cancel" else "Close") }
             if (sync.isSignedIn && !sync.needsSignIn && sync.passphrase == null) Button({ send(SyncIntent.SyncNow) }, enabled = !sync.isRunning) { Text("Sync now") }
         },
+        // A stray tap must not stop a sign-in.
+        properties = DialogProperties(dismissOnClickOutside = !sync.isSigningIn),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(sync.problem) { if (sync.problem != null) scroll.animateScrollTo(0) }
+        Column(Modifier.verticalScroll(scroll).padding(horizontal = 24.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Problem(sync)
             if (sync.isSignedIn) SignedIn(sync, send) else SignedOut()
             when (sync.passphrase) {
                 null -> Unit
@@ -79,7 +87,6 @@ internal fun SyncAccountDialog(sync: SyncState, close: () -> Unit, send: (AppInt
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Paragraph("Choose your Google account in the window that opened.")
             }
-            Problem(sync)
             if (sync.isSignedIn) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ send(SyncIntent.SignOut) }) { Text("Sign out") }
@@ -183,12 +190,14 @@ private fun PassphraseForm(sync: SyncState, isNew: Boolean, action: String, onDo
 @Composable
 private fun Problem(sync: SyncState) {
     val text = sync.problem ?: return
-    Text(
-        text,
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
+    SelectionContainer {
+        Text(
+            text,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }
 
 private const val MIN_PASSPHRASE = 12

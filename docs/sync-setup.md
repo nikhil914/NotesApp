@@ -35,6 +35,8 @@ in the settings below and not into the repository, so that a copy of the project
    - SHA-1 of the upload key: `keytool -list -v -keystore upload.jks -alias upload`
    - SHA-1 of Google Play's key: Play Console, the page **App signing** of the app, "App signing key certificate". It is there
      after the first upload.
+     If the page shows several keys (a classical one, a post-quantum one, and an older one from before an upgrade), add one
+     Android client for each SHA-1, with the same package. Which key a phone sees depends on its Android version.
    - The app never uses the IDs of the two Android clients, but without them Google refuses the sign-in on the phone.
    - Keep the desktop client's secret at hand for step 11. Google shows it only once.
 
@@ -120,6 +122,7 @@ phone, add one more Android client with the SHA-1 of the debug key.
 | The build stops at `Missing script: "build"` | The app was made in the new Amplify, which does not read `amplify.yml`. Make it again as in step 7. |
 | The build stops at `Unable to resolve AWS account to use` | The app has no service role, see step 7. |
 | The build says that the region "has not been bootstrapped" | Step 8 is missing for this region. |
+| Nothing happens after the account is chosen, or "You are not signed in. Google says: …" | No Android client has the SHA-1 this copy of the app is signed with. From 1.2.2 on, the message names the package and every SHA-1 to add. A copy from Google Play has other keys than one from GitHub. |
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
 | "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
