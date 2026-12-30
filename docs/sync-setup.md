@@ -43,9 +43,10 @@ in the settings below and not into the repository, so that a copy of the project
 4. Create an account at https://aws.amazon.com/ and turn on two-step sign-in for it.
 5. Open **Billing and Cost Management > Budgets**, and create a budget from the template "Monthly cost budget" with 1 dollar
    and your email address.
-6. Choose a region near your users at the top right, for example `ap-south-1` (Mumbai).
-7. Open **Amplify Hosting**, the earlier Amplify: https://ap-south-1.console.aws.amazon.com/amplify/apps?region=ap-south-1
-   (put your region in both places). The address has to contain `/amplify/`. The new Amplify, with `/amplifygen3/` in the
+6. Look at the region at the top right. A new account is tied to one region, for example `eu-north-1` (Stockholm). Use
+   that one. If your account lets you choose, take one near your users, for example `ap-south-1` (Mumbai).
+7. Open **Amplify Hosting**, the earlier Amplify: https://eu-north-1.console.aws.amazon.com/amplify/apps?region=eu-north-1
+   (put the region of step 6 in both places). The address has to contain `/amplify/`. The new Amplify, with `/amplifygen3/` in the
    address and a screen "Configure your app", does not read `amplify.yml` and does not deploy this server.
    Choose **Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
    - Check **My app is a monorepo** and enter `server`.
