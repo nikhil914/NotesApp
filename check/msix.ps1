@@ -8,18 +8,14 @@ public static class W {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-  [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-  interface IActivate {
-    int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, int options, out uint pid);
-    int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verb, out uint pid);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Info {
+    public int size; public uint mask; public IntPtr window; public string verb, file, parameters, directory; public int show; public IntPtr app, list;
+    public string type; public IntPtr key; public uint hotKey; public IntPtr icon, process;
   }
-  [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class Activator {}
-  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string p, IntPtr b, ref Guid i, out IntPtr o);
-  [DllImport("shell32.dll", PreserveSig = false)] static extern void SHCreateShellItemArrayFromShellItem(IntPtr s, ref Guid i, out IntPtr o);
-  public static string OpenFile(string id, string path) {
-    var item = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"); var array = new Guid("b63ea76d-1f85-456f-a19c-48159efa858b");
-    IntPtr s, a; uint pid; SHCreateItemFromParsingName(path, IntPtr.Zero, ref item, out s); SHCreateShellItemArrayFromShellItem(s, ref array, out a);
-    int r = ((IActivate)new Activator()).ActivateForFile(id, a, "open", out pid); return "result " + r.ToString("x") + " pid " + pid;
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ShellExecuteExW(ref Info i);
+  public static string OpenFile(string type, string path) {
+    var i = new Info { mask = 1, file = path, type = type, show = 1 }; i.size = Marshal.SizeOf(i);
+    return ShellExecuteExW(ref i) + " " + Marshal.GetLastWin32Error();
   }
 }
 '@
@@ -56,23 +52,26 @@ Log "private: $((Get-ChildItem -Recurse $private -ErrorAction SilentlyContinue |
 Log "real folder there: $(Test-Path "$env:LOCALAPPDATA\NoteRead Data")"
 Start-Process "shell:AppsFolder\$id"; Start-Sleep 8; Front; Shot 02-again
 
-$docs = "$HOME\Documents"; Copy-Item check\Trip.txt, check\Player.kt, check\moby.azw3 $docs
-Log "file: $([W]::OpenFile($id, "$docs\Trip.txt"))"; Start-Sleep 5; Shot 03-file
-Log "processes: $(@(Get-Process NoteRead).Count)"
+$docs = "$HOME\Documents"; Copy-Item check\Trip.txt, check\Player.kt, check\moby.azw3 $docs; Set-Content "$docs\Second.txt" 'Opened while the app was closed'
+$type = (Get-Item HKCU:\Software\Classes\.txt\OpenWithProgids).Property | Where-Object { $_ -like 'AppX*' -and (Get-ItemProperty "HKCU:\Software\Classes\$_\Application" -ErrorAction SilentlyContinue).AppUserModelID -eq $id }
+Log "type $type"
+Log "file: $([W]::OpenFile($type, "$docs\Trip.txt"))"; Start-Sleep 6; Log "processes: $(@(Get-Process NoteRead -ErrorAction SilentlyContinue).Count)"; Front; Shot 03-file
 Keys '^{END}'; Keys 'Saved from the package'; Keys '^s' 3
 Log "saved: $((Get-Content "$docs\Trip.txt" -Tail 1))"
-Click 29 82; Shot 04-menu; Keys '{ESC}'
-Keys '^o' 4; Shot 05-dialog; Keys "$docs\Player.kt{ENTER}" 4; Shot 06-code
-Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8; Shot 07-book
+Close
+Log "file: $([W]::OpenFile($type, "$docs\Second.txt"))"; Start-Sleep 9; Front; Shot 04-closed
+Click 29 82; Shot 05-menu; Keys '{ESC}'; Click 128 82; Shot 05-view; Keys '{ESC}'
+Keys '^o' 4; Shot 06-dialog; Keys "$docs\Player.kt{ENTER}" 4; Shot 07-code
+Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8; Shot 08-book
 Close
 
 $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
 Log "kit: $(Test-Path $kit)"
-if (Test-Path $kit) {
+if ($env:KIT -and (Test-Path $kit)) {
   & $kit reset | Out-Null
   $p = Start-Process $kit -ArgumentList "test -appxpackagepath `"$PWD\signed.msix`" -reportoutputpath `"$out\kit.xml`"" -PassThru -NoNewWindow -RedirectStandardOutput "$out\kit.txt"
   if (-not $p.WaitForExit(900000)) { $p.Kill(); Log 'kit timed out' }
-  Shot 08-kit
+  Shot 09-kit
 }
 Get-AppxPackage NoteRead | Remove-AppxPackage
 Log "after uninstall: package $(@(Get-AppxPackage NoteRead).Count), private $(Test-Path $private)"
