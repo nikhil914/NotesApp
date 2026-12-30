@@ -26,6 +26,9 @@ function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$out\$n.png") }
 function Keys($k, $s = 1) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep $s }
 function Click($x, $y, $s = 1) { [W]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200; [W]::mouse_event(2, 0, 0, 0, 0); [W]::mouse_event(4, 0, 0, 0, 0); Start-Sleep $s }
+function Drag($a, $b, $c, $d) { [W]::SetCursorPos($a, $b) | Out-Null; Start-Sleep -Milliseconds 300; [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 200
+  foreach ($i in 1..10) { [W]::SetCursorPos($a + ($c - $a) * $i / 10, $b + ($d - $b) * $i / 10) | Out-Null; Start-Sleep -Milliseconds 50 }; [W]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 1 }
+function Page($n) { [W]::SetCursorPos(1100, 845) | Out-Null; Start-Sleep 1; $i = New-Object System.Drawing.Bitmap 1440, 852; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$out\$n.png") }
 function App { Get-Process NoteRead -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1 }
 function Front { $p = App; [W]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; [W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; Start-Sleep 2 }
 function Close { (App).CloseMainWindow() | Out-Null; Start-Sleep 5; Log "still running after closing: $(@(Get-Process NoteRead -ErrorAction SilentlyContinue).Count)" }
@@ -60,20 +63,28 @@ Keys '^{END}'; Keys 'Saved from the package'; Keys '^s' 3
 Log "saved: $((Get-Content "$docs\Trip.txt" -Tail 1))"
 Close
 Log "file: $([W]::OpenFile($type, "$docs\Second.txt"))"; Start-Sleep 9; Front; Shot 04-closed
-Click 29 82; Click 73 438 2; Shot 05-signin; Keys '{ENTER}' 8; Shot 05-signin2
+Click 29 82; Click 73 438 2; Shot 05-signin; Click 842 599 10; Shot 05-signin2
 $ids = @(Get-Process NoteRead).Id
 Get-NetTCPConnection -State Listen | Where-Object { $ids -contains $_.OwningProcess } | ForEach-Object { Log "listening on $($_.LocalAddress):$($_.LocalPort)" }
 Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force
 Close
 Get-Process NoteRead -ErrorAction SilentlyContinue | Stop-Process -Force
 try { Set-DisplayResolution -Width 1440 -Height 900 -Force } catch {}
-Start-Process "shell:AppsFolder\$id"; Start-Sleep 9; Front
-Click 128 82; Click 142 324 2; Shot 06-voices; Keys '{ESC}'
-Keys '^o' 4; Keys "$docs\Player.kt{ENTER}" 4; Shot 07-code
-Keys '^h' 2; Shot 07-find; Keys '{ESC}'; Click 128 82; Click 142 428 2; Shot 07-split; Click 128 82; Click 142 428
-Keys '^,' 2; Shot 07-settings; Keys '{ESC}'
-Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8; Shot 08-book
-Click 1395 41 2; Shot 08-a; Keys '{ESC}'; Click 1359 41 2; Shot 08-b; Keys '{ESC}'
+Remove-Item -Recurse -Force "$private\NoteRead Data"; Copy-Item check\Trip.txt $docs
+Log "file: $([W]::OpenFile($type, "$docs\Trip.txt"))"; Start-Sleep 9; Front
+Click 128 82; Click 142 324 2; Click 587 379 2
+$wait = 0; while ($wait -lt 90 -and -not (Get-ChildItem -Recurse "$private\NoteRead Data\voices" -Filter *.onnx -ErrorAction SilentlyContinue)) { Start-Sleep 3; $wait += 3 }; Start-Sleep 15
+Log "voices after $wait s: $((Get-ChildItem "$private\NoteRead Data\voices" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)"
+Page 06-voices; Keys '{ESC}'
+Keys '{F9}' 8; Page 06-aloud; Keys '{F9}'; Keys '{ESC}'
+Keys '^o' 4; Keys "$docs\Player.kt{ENTER}" 4; Page s1-code
+Keys '^f' 2; Keys 'index'; Page s2-find; Keys '{ESC}'
+Click 128 82; Click 142 428 2; Page s3-split; Click 128 82; Click 142 428
+Keys '^,' 2; Click 642 196; Keys '{ESC}'; Page s4-dark; Keys '^,' 2; Click 610 196; Keys '{ESC}'
+Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8
+Click 1377 45 2; Click 603 438 3; Page s5-chapter
+Drag 420 250 900 275; Page s6-select
+Click 1268 45 10; Page s7-aloud
 Close
 
 $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
