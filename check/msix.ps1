@@ -72,24 +72,20 @@ Get-Process NoteRead -ErrorAction SilentlyContinue | Stop-Process -Force
 try { Set-DisplayResolution -Width 1440 -Height 900 -Force } catch {}
 Remove-Item -Recurse -Force "$private\NoteRead Data"; Copy-Item check\Trip.txt $docs
 Log "file: $([W]::OpenFile($type, "$docs\Trip.txt"))"; Start-Sleep 9; Front
-Click 128 82; Click 142 324 2; Click 587 379 2
-$wait = 0; while ($wait -lt 90 -and -not (Get-ChildItem -Recurse "$private\NoteRead Data\voices" -Filter *.onnx -ErrorAction SilentlyContinue)) { Start-Sleep 3; $wait += 3 }; Start-Sleep 15
-Log "voices after $wait s: $((Get-ChildItem "$private\NoteRead Data\voices" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)"
-Page 06-voices; Keys '{ESC}'
-Keys '{F9}' 8; Page 06-aloud; Keys '{F9}'; Keys '{ESC}'
-Keys '^o' 4; Keys "$docs\Player.kt{ENTER}" 4; Page s1-code
-Keys '^f' 2; Keys 'index'; Page s2-find; Keys '{ESC}'
+Keys '^o' 4; Keys "$docs\Player.kt{ENTER}" 4; Keys '^='; Keys '^='; Page s1-code
+Keys '^f' 2; Keys 'index'; Page s2-find; Keys '{ESC}'; Keys '^{HOME}'
 Click 128 82; Click 142 428 2; Page s3-split; Click 128 82; Click 142 428
 Keys '^,' 2; Click 642 196; Keys '{ESC}'; Page s4-dark; Keys '^,' 2; Click 610 196; Keys '{ESC}'
 Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8
-Click 1377 45 2; Click 603 438 3; Page s5-chapter
-Drag 420 250 900 275; Page s6-select
-Click 1268 45 10; Page s7-aloud
+Click 1377 45 2; Click 603 438 3
+Drag 381 293 1050 293; Click 539 198 2; Drag 381 460 800 460; Click 501 365 2; Page s5-marked
+Drag 500 541 800 541; Page s6-select; Keys '{ESC}'
+Click 1377 45 2; Click 696 129 2; Page s7-list
 Close
 
 $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
 Log "kit: $(Test-Path $kit)"
-if ($env:KIT -and (Test-Path $kit)) {
+if ((Test-Path $kit)) {
   & $kit reset | Out-Null
   $p = Start-Process $kit -ArgumentList "test -appxpackagepath `"$PWD\signed.msix`" -reportoutputpath `"$out\kit.xml`"" -PassThru -NoNewWindow -RedirectStandardOutput "$out\kit.txt"
   if (-not $p.WaitForExit(900000)) { $p.Kill(); Log 'kit timed out' }
