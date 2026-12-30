@@ -1,3 +1,4 @@
+$ErrorActionPreference = "Continue"; $PSDefaultParameterValues["*:Encoding"] = "utf8"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -38,7 +39,7 @@ $msix = (Get-ChildItem desktopApp\build\store\*.msix)[0]
 Log "$($msix.Name) $($msix.Length) sdk $sdk"
 Copy-Item $msix.FullName signed.msix
 $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=NoteRead' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-Export-Certificate $cert -FilePath t.cer | Out-Null
+Export-Certificate -Cert $cert -FilePath t.cer | Out-Null
 Import-Certificate t.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 & "$sdk\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint signed.msix | Out-File -Append "$out\info.txt"
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Log "resolution: $_" }
