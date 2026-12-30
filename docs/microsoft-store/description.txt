@@ -1,0 +1,45 @@
+Open it and type. NoteRead starts as a plain page, and keeps the bigger tools in its menus until you want them.
+
+No ads. No in-app purchases. No account needed.
+
+WRITE
+• Several files open in tabs
+• Unsaved text and open tabs come back after you close the app
+• Line numbers, word wrap, zoom, three fonts, light and dark theme
+• Opens .txt files straight from File Explorer
+• UTF-8, UTF-16 and older encodings, with CRLF, LF or CR line endings
+
+EDIT
+• Find and replace, with whole words and regular expressions
+• Search across all open files
+• Several carets and column selection
+• Sort lines, remove duplicates, change case, move and join lines
+• Record a macro and play it again
+• Syntax colours and matching brackets for code
+• Split view, compare two files, export as HTML
+• Files up to 100 MB
+
+READ
+• Opens EPUB, PDF, MOBI and AZW3 books without copy protection, and any text file as a book
+• PDF as text that fits the window, or as the original pages
+• Chapters, bookmarks, reading progress and four page themes
+• Highlight text in four colours, add notes, and search the whole book
+• Fix or rewrite a paragraph, and save the changed book as an EPUB copy
+• Paste a link to read the web page as a book, also offline later. Some sites do not allow it
+
+LISTEN
+• Have a selection, a note or a whole book read aloud, with the sentence highlighted
+• Natural voices in 31 languages. Download them once (129 MB) and they work offline
+• Speed, skip and a sleep timer
+• Or use an online voice account of your own
+
+The voices are made by generative AI: a speech model on your computer turns the text you choose into sound. Please report a problem with them through the support contact on this page.
+
+SYNC, IF YOU WANT IT
+• Sign in with Google to keep unsaved notes, reading places, bookmarks and highlights the same on your PC and your Android phone
+• Encrypted on your device with a passphrase that only you know. If you forget it and no device is signed in, the synced copy can not be opened again
+
+PRIVATE
+Your files stay on your PC, and the app only opens what you choose. It goes online only to download voices, to open web pages you choose, to sync if you sign in, or to use your own online voice account if you add its key.
+
+Scanned PDFs can be viewed but not read aloud. Books with copy protection and PDFs with a password do not open.
