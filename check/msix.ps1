@@ -60,9 +60,20 @@ Keys '^{END}'; Keys 'Saved from the package'; Keys '^s' 3
 Log "saved: $((Get-Content "$docs\Trip.txt" -Tail 1))"
 Close
 Log "file: $([W]::OpenFile($type, "$docs\Second.txt"))"; Start-Sleep 9; Front; Shot 04-closed
-Click 29 82; Shot 05-menu; Keys '{ESC}'; Click 128 82; Shot 05-view; Keys '{ESC}'
-Keys '^o' 4; Shot 06-dialog; Keys "$docs\Player.kt{ENTER}" 4; Shot 07-code
+Click 29 82; Click 73 438 2; Shot 05-signin; Keys '{ENTER}' 8; Shot 05-signin2
+$ids = @(Get-Process NoteRead).Id
+Get-NetTCPConnection -State Listen | Where-Object { $ids -contains $_.OwningProcess } | ForEach-Object { Log "listening on $($_.LocalAddress):$($_.LocalPort)" }
+Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force
+Close
+Get-Process NoteRead -ErrorAction SilentlyContinue | Stop-Process -Force
+try { Set-DisplayResolution -Width 1440 -Height 900 -Force } catch {}
+Start-Process "shell:AppsFolder\$id"; Start-Sleep 9; Front
+Click 128 82; Click 142 324 2; Shot 06-voices; Keys '{ESC}'
+Keys '^o' 4; Keys "$docs\Player.kt{ENTER}" 4; Shot 07-code
+Keys '^h' 2; Shot 07-find; Keys '{ESC}'; Click 128 82; Click 142 428 2; Shot 07-split; Click 128 82; Click 142 428
+Keys '^,' 2; Shot 07-settings; Keys '{ESC}'
 Keys '^o' 4; Keys "$docs\moby.azw3{ENTER}" 8; Shot 08-book
+Click 1395 41 2; Shot 08-a; Keys '{ESC}'; Click 1359 41 2; Shot 08-b; Keys '{ESC}'
 Close
 
 $kit = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
