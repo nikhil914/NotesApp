@@ -473,6 +473,10 @@ class SyncTest {
         send(a, SyncIntent.SignIn)
         assertFalse(a.sync.isSignedIn)
         assertFalse(a.sync.isSigningIn)
+        assertEquals("The sign-in was not finished. Try again.", a.sync.problem)
+        phone.user = "ann"
+        send(a, SyncIntent.SignIn)
+        assertTrue(a.sync.isSignedIn)
         assertNull(a.sync.problem)
     }
 

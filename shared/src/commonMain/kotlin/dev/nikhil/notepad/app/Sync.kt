@@ -385,7 +385,9 @@ internal class Sync(
             var problem: String? = null
             try {
                 val token = support.google.signIn()
-                if (token != null) {
+                if (token == null) {
+                    problem = "The sign-in was not finished. Try again."
+                } else {
                     lock.withLock {
                         val before = engine.profile?.account
                         capture()
