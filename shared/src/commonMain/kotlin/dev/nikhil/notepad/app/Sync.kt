@@ -435,7 +435,10 @@ internal class Sync(
 
     /** Stops waiting for an account. */
     fun dialogClosed() {
-        signingIn?.cancel()
+        if (signingIn?.isActive == true) {
+            signingIn?.cancel()
+            host.notify("The sign-in was stopped.")
+        }
         state.update { if (it.sync.notes.isEmpty()) it else it.copy(sync = it.sync.copy(notes = emptyList())) }
     }
 
