@@ -1,5 +1,5 @@
-mkdir -p out; P=com.redbrickdev.NoteRead
-dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; adb exec-out cat /sdcard/u.xml > out/u.xml; }
+mkdir -p out; P=com.redbrickdev.NoteRead; M=$P/dev.nikhil.notepad.android.MainActivity
+dump() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml > out/u.xml; }
 tap() {
   dump
   xy=$(python3 - "$1" <<'PY'
@@ -9,13 +9,18 @@ for n in re.findall(r'<node[^>]*>',open('out/u.xml').read()):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
 )
-  echo "tap $1: $xy"; [ -n "$xy" ] && adb shell input tap $xy; sleep 3; }
-shot() { adb exec-out screencap -p > out/$1.png; }
-texts() { dump; grep -oE '(text|content-desc)="[^"]+"' out/u.xml | tr '\n' ' '; echo; }
-adb install androidApp/build/outputs/apk/release/androidApp-release.apk
-adb logcat -c; adb shell am start -W -n $P/dev.nikhil.notepad.android.MainActivity; sleep 8
-shot 1; texts
-tap File; shot 3; tap "Sign in to sync…"; shot 4; tap "Sign in with Google"; sleep 8; shot 5; texts
-adb shell dumpsys activity activities | grep ResumedActivity; adb shell input keyevent BACK; sleep 3; shot 6; texts
-adb shell pidof $P && echo ALIVE
-adb logcat -d | grep -E "FATAL|AndroidRuntime|CredMan|CredentialManager|GetSignIn" | tail -40
+  echo "tap $1: $xy"; [ -n "$xy" ] && adb shell input tap $xy; sleep 2; }
+texts() { dump; echo "TEXTS $(grep -oE '(text|content-desc)="[^"]+"' out/u.xml | tr '\n' ' ' | cut -c1-900)"; }
+top() { echo "TOP $(adb shell dumpsys activity activities | grep -m1 topResumedActivity) pid=$(adb shell pidof $P)"; }
+begin() { echo "=== $1"; adb shell am force-stop $P; adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $M > /dev/null; sleep 5
+  tap File; tap "Sign in to sync…"; tap "Sign in with Google"; sleep 7; top; }
+end() { sleep 4; top; texts; sleep 12; echo "LATER"; texts; }
+adb install androidApp/build/outputs/apk/release/androidApp-release.apk > /dev/null
+adb logcat -c
+begin "back"; adb shell input keyevent BACK; end
+begin "opened again from its icon"; adb shell input keyevent HOME; sleep 2; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $M; end
+begin "process killed"; adb shell input keyevent HOME; sleep 3; adb shell am kill $P; sleep 1; top; adb shell input keyevent APP_SWITCH; sleep 2; adb shell input tap 540 1100; sleep 3; top; adb shell input keyevent BACK; end
+adb shell settings put global always_finish_activities 1
+begin "activities not kept"; adb shell input keyevent BACK; end
+adb shell settings put global always_finish_activities 0
+adb logcat -d | grep -E "FATAL|AndroidRuntime|CredMan|CredentialManager|HiddenActivity|GetSignIn|CredProv" | tail -40
