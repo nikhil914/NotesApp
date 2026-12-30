@@ -14,10 +14,13 @@ import dev.nikhil.notepad.sync.GoogleSignIn
 import dev.nikhil.notepad.sync.SyncConnection
 import dev.nikhil.notepad.sync.SyncCrypto
 import dev.nikhil.notepad.sync.SyncException
+import dev.nikhil.notepad.sync.SyncLog
 import dev.nikhil.notepad.sync.SyncReply
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.text.EditorAction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -141,8 +144,11 @@ class SyncTest {
 
     private class Device(val server: FakeServer) : SyncConnection, GoogleSignIn, DocumentFiles {
         val disk = FakeFileSystem()
+        val log by lazy { SyncLog(disk, "/private/log.txt".toPath()) }
         var user: String? = "ann"
         var isOnline = true
+        var isStuck = false
+        var failure: Exception? = null
         var losesAnswers = false
         var toSave: String? = null
         var beforeAnswer: () -> Unit = {}
@@ -157,7 +163,11 @@ class SyncTest {
 
         override fun compress(text: String) = text.encodeToByteArray()
         override fun expand(bytes: ByteArray) = bytes.decodeToString()
-        override suspend fun signIn() = user
+        override suspend fun signIn(): String? {
+            failure?.let { throw it }
+            return if (isStuck) awaitCancellation() else user
+        }
+
         override suspend fun signOut() = Unit
 
         override suspend fun pickToOpen() = listOf(FileRef("moby.book", "moby.book", "moby.book"))
@@ -200,7 +210,7 @@ class SyncTest {
 
     private fun TestScope.start(device: Device): NotepadStore {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val support = SyncSupport("https://sync.test/", device, FakeCrypto, device, SyncStorage(device.disk, "/private/sync".toPath(), dispatcher))
+        val support = SyncSupport("https://sync.test/", device, FakeCrypto, device, SyncStorage(device.disk, "/private/sync".toPath(), dispatcher), device.log)
         val store = NotepadStore(
             AppStorage(device.disk, "/app".toPath(), dispatcher), device, this, { "NOW" }, worker = dispatcher, bookFormats = listOf(Books), sync = support,
         )
@@ -474,10 +484,55 @@ class SyncTest {
         assertFalse(a.sync.isSignedIn)
         assertFalse(a.sync.isSigningIn)
         assertEquals("The sign-in was not finished. Try again.", a.sync.problem)
+        assertEquals(AppDialog.SignInFailed("The sign-in was not finished. Try again."), a.state.value.dialog)
+        assertEquals(a.state.value.dialog, start(phone).state.value.dialog)
         phone.user = "ann"
         send(a, SyncIntent.SignIn)
         assertTrue(a.sync.isSignedIn)
         assertNull(a.sync.problem)
+        assertNull(start(phone).state.value.dialog)
+    }
+
+    @Test
+    fun aSignInThatTheEndOfTheAppCutOffIsExplained() = runTest {
+        phone.isStuck = true
+        val ended = start(phone)
+        send(ended, SyncIntent.SignIn)
+        val a = start(phone)
+        assertTrue(a.state.value.dialog is AppDialog.SignInFailed)
+        send(a, SyncIntent.SignInFailureRead)
+        assertEquals(AppDialog.SyncAccount, a.state.value.dialog)
+        assertNull(start(phone).state.value.dialog)
+        send(ended, AppIntent.CloseDialog)
+    }
+
+    @Test
+    fun aSignInTheLibraryCancelsIsExplained() = runTest {
+        phone.failure = CancellationException("gone")
+        val a = start(phone)
+        send(a, SyncIntent.SignIn)
+        assertTrue(a.state.value.dialog is AppDialog.SignInFailed)
+        phone.failure = IllegalStateException("broken")
+        send(a, SyncIntent.SignIn)
+        assertTrue("broken" in assertNotNull(a.sync.problem))
+    }
+
+    @Test
+    fun theLogTellsEveryStepButNoSecrets() = runTest {
+        val a = start(phone)
+        type(a, "my private words")
+        phone.failure = IllegalStateException("for ann@example.com with eyJhbGci.eyJzdWIi.c2ln")
+        send(a, SyncIntent.SignIn)
+        phone.failure = null
+        signIn(a)
+        send(a, SyncIntent.ShowLog)
+        val log = (a.state.value.dialog as AppDialog.SyncLog).text
+        for (step in listOf("Sign-in started", "IllegalStateException: for <email> with <token>", "v1/sessions", "Passphrase, new: true, accepted: true", "v1/sync")) {
+            assertTrue(step in log, "$step is missing in $log")
+        }
+        for (secret in listOf("example.com", "eyJ", PASSPHRASE, "private words")) assertFalse(secret in log, secret)
+        send(a, SyncIntent.LogToNote)
+        assertTrue(a.state.value.currentTab!!.document.text.toString().contains("Sign-in started"))
     }
 
     @Test

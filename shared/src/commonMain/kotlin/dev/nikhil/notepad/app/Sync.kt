@@ -7,15 +7,21 @@ import dev.nikhil.notepad.sync.SyncConnection
 import dev.nikhil.notepad.sync.SyncCrypto
 import dev.nikhil.notepad.sync.SyncEngine
 import dev.nikhil.notepad.sync.SyncException
+import dev.nikhil.notepad.sync.LoggedConnection
 import dev.nikhil.notepad.sync.SyncItem
+import dev.nikhil.notepad.sync.SyncLog
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.sync.SyncUpdate
 import dev.nikhil.notepad.text.Rope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,6 +35,7 @@ class SyncSupport(
     val crypto: SyncCrypto,
     val google: GoogleSignIn,
     val storage: SyncStorage,
+    val log: SyncLog,
 )
 
 /** What the user has to do before anything is synced. */
@@ -66,6 +73,12 @@ data class SyncState(
 
 sealed interface SyncIntent : AppIntent {
     data object SignIn : SyncIntent
+
+    data object ShowLog : SyncIntent
+    data object LogToNote : SyncIntent
+
+    /** The user has read why the sign-in failed. */
+    data object SignInFailureRead : SyncIntent
     data class SetPassphrase(val passphrase: String) : SyncIntent
     data class ChangePassphrase(val passphrase: String) : SyncIntent
     data object SignOut : SyncIntent
@@ -108,7 +121,7 @@ internal class Sync(
     private val host: SyncHost,
 ) {
     private val engine = support?.let {
-        SyncEngine(it.address, it.connection, it.crypto, it.storage) { item, remote -> SyncedData.merge(item, remote, host::newId) }
+        SyncEngine(it.address, LoggedConnection(it.connection, it.log), it.crypto, it.storage) { item, remote -> SyncedData.merge(item, remote, host::newId) }
     }
 
     /** One thing at a time talks to the server. */
@@ -126,6 +139,14 @@ internal class Sync(
         val engine = engine ?: return
         engine.load()
         show()
+        log("Loaded. Signed in: ${engine.profile != null}, session: ${engine.hasSession}, key: ${engine.hasKey}")
+        val failure = storage.loadSignInProblem() ?: return
+        if (failure.isEmpty()) {
+            log("The app ended in the middle of the last sign-in")
+            support?.log?.addRecent()
+        }
+        if (engine.profile == null) signInFailed(failure.ifEmpty { "NoteRead was closed before the sign-in was finished. Try again." })
+        else storage.saveSignInProblem(null)
     }
 
     private fun show(change: (SyncState) -> SyncState = { it }) {
@@ -159,7 +180,19 @@ internal class Sync(
     suspend fun handle(intent: SyncIntent) {
         val engine = engine ?: return
         when (intent) {
-            SyncIntent.SignIn -> signIn()
+            SyncIntent.SignIn -> {
+                state.update { if (it.dialog is AppDialog.SignInFailed) it.copy(dialog = AppDialog.SyncAccount) else it }
+                signIn()
+            }
+            SyncIntent.ShowLog -> state.update { it.copy(dialog = AppDialog.SyncLog(support?.log?.read().orEmpty())) }
+            SyncIntent.LogToNote -> {
+                host.openNote(host.newId(), Note("Sign-in log", support?.log?.read().orEmpty(), null), select = true)
+                state.update { it.copy(dialog = null) }
+            }
+            SyncIntent.SignInFailureRead -> {
+                state.update { it.copy(dialog = AppDialog.SyncAccount) }
+                storage.saveSignInProblem(null)
+            }
             is SyncIntent.SetPassphrase -> unlock { setPassphrase(intent.passphrase) }
             is SyncIntent.ChangePassphrase -> changePassphrase(intent.passphrase)
             SyncIntent.SignOut -> signOut()
@@ -342,6 +375,7 @@ internal class Sync(
             engine.sync({ Clock.System.now().toEpochMilliseconds() }, ::capture, ::apply)
             null
         } catch (error: SyncException) {
+            support?.log?.add("Sync failed", error)
             if (error.problem == SyncException.Problem.SignedOut) host.notify(error.message.orEmpty())
             error.message
         } finally {
@@ -384,7 +418,12 @@ internal class Sync(
             show { it.copy(isSigningIn = true, problem = null) }
             var problem: String? = null
             try {
+                // Stays on the disk when Android ends the app behind Google's window.
+                storage.saveSignInProblem("")
+                log("--- Sign-in started ---")
+                support.log.addAbout()
                 val token = support.google.signIn()
+                log(if (token == null) "No account, and no reason" else "Got an account, asking the server")
                 if (token == null) {
                     problem = "The sign-in was not finished. Try again."
                 } else {
@@ -394,15 +433,36 @@ internal class Sync(
                         val left = engine.signIn(token)
                         if (engine.profile?.account != before) reopen(left)
                     }
+                    log("The server accepted the account. Passphrase set before: ${engine.hasPassphrase}")
                     host.saveSession()
                     start()
                 }
+            } catch (error: CancellationException) {
+                support.log.add("The sign-in was cut off, stopped by the user: ${!currentCoroutineContext().isActive}", error)
+                // Also what a cancelled call of a library throws, while nobody stopped this sign-in.
+                currentCoroutineContext().ensureActive()
+                problem = "The sign-in was cut off. $error"
             } catch (error: SyncException) {
+                support.log.add("The sign-in failed", error)
                 problem = error.message
+            } catch (error: Exception) {
+                support.log.add("The sign-in failed in a way the app does not know", error)
+                problem = "The sign-in did not work. $error"
             } finally {
                 show { it.copy(isSigningIn = false, problem = problem) }
             }
+            if (problem == null) storage.saveSignInProblem(null) else signInFailed(problem)
         }
+    }
+
+    private suspend fun signInFailed(reason: String) {
+        state.update { it.copy(dialog = AppDialog.SignInFailed(reason)) }
+        storage.saveSignInProblem(reason)
+        support?.log?.addRecent()
+    }
+
+    private fun log(text: String) {
+        support?.log?.add(text)
     }
 
     private suspend fun unlock(action: suspend SyncEngine.() -> Boolean): Boolean {
@@ -413,8 +473,10 @@ internal class Sync(
         var problem: String? = null
         try {
             val isRight = lock.withLock { engine.action() }
+            log("Passphrase, new: $wasNew, accepted: $isRight")
             if (!isRight) problem = if (wasNew) "Another device just chose a passphrase for this account. Enter that one." else "This is not the passphrase of your account."
         } catch (error: SyncException) {
+            support?.log?.add("Passphrase failed", error)
             problem = error.message
         } finally {
             show { it.copy(isUnlocking = false, problem = problem) }
@@ -436,8 +498,10 @@ internal class Sync(
     /** Stops waiting for an account. */
     fun dialogClosed() {
         if (signingIn?.isActive == true) {
+            log("The sync window was closed during the sign-in")
             signingIn?.cancel()
             host.notify("The sign-in was stopped.")
+            scope.launch { storage.saveSignInProblem(null) }
         }
         state.update { if (it.sync.notes.isEmpty()) it else it.copy(sync = it.sync.copy(notes = emptyList())) }
     }

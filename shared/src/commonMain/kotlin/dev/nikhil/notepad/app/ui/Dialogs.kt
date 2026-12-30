@@ -80,6 +80,8 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         is AppDialog.EditParagraph -> state.reader?.let { EditParagraphDialog(it, dialog.block, close, send) }
         AppDialog.Macros -> MacrosDialog(state, close, send)
         AppDialog.SyncAccount -> SyncAccountDialog(state.sync, close, send)
+        is AppDialog.SignInFailed -> SignInFailedDialog(dialog.reason, send)
+        is AppDialog.SyncLog -> SyncLogDialog(dialog.text, send)
         AppDialog.SyncedNotes -> SyncedNotesDialog(state.sync, close, send)
         is AppDialog.DeleteNote -> Question(
             title = "Delete “${dialog.title}”?",
