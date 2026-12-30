@@ -50,7 +50,10 @@ in the settings below and not into the repository, so that a copy of the project
    address and a screen "Configure your app", does not read `amplify.yml` and does not deploy this server.
    Choose **Create new app > GitHub**, allow access to `NotesApp` only, and choose the branch `main`.
    - Check **My app is a monorepo** and enter `server`.
-   - The build settings come from `amplify.yml`. If Amplify asks for a service role, let it create one.
+   - The build settings come from `amplify.yml`.
+   - The app needs a service role. If Amplify offers to create one, accept. Otherwise create it under **IAM > Roles > Create
+     role > AWS service > Amplify**, with the use case **Amplify - Backend Deployment** and the policy
+     `AmplifyBackendDeployFullAccess`, and choose it in the app under **App settings > IAM roles > Service role**.
    - Under **Advanced settings** add these environment variables:
 
      | Variable | Value |
@@ -60,7 +63,9 @@ in the settings below and not into the repository, so that a copy of the project
      | `AMPLIFY_DIFF_DEPLOY` | `true`, so that changes to the app alone do not build the server |
      | `AMPLIFY_DIFF_DEPLOY_ROOT` | `server` |
 
-8. **Save and deploy.** The first time takes about 10 minutes.
+8. Prepare the region once: open https://eu-north-1.console.aws.amazon.com/amplify/create/bootstrap?region=eu-north-1 (with your
+   region) and confirm. It is done when CloudFormation shows the stack `CDKToolkit` as `CREATE_COMPLETE`. The service role is
+   not allowed to do this. Then **Save and deploy**, or **Redeploy this version**. The first time takes about 10 minutes.
 9. Open the address of the site with `/config.js` at the end, for example `https://main.d123.amplifyapp.com/config.js`. It shows
    `syncUrl`, the address of the server.
 10. Go back to the web client of step 3 and add the address of the site, without anything after `.com`, to **Authorized
@@ -113,6 +118,8 @@ phone, add one more Android client with the SHA-1 of the debug key.
 | What you see | Reason |
 | --- | --- |
 | The build stops at `Missing script: "build"` | The app was made in the new Amplify, which does not read `amplify.yml`. Make it again as in step 7. |
+| The build stops at `Unable to resolve AWS account to use` | The app has no service role, see step 7. |
+| The build says that the region "has not been bootstrapped" | Step 8 is missing for this region. |
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
 | "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
