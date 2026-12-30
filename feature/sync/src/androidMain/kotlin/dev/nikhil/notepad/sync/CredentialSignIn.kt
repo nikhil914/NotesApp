@@ -28,12 +28,15 @@ class CredentialSignIn(context: Context, private val config: SyncConfig, private
                 return GoogleIdTokenCredential.createFrom(credential.data).idToken
             }
             throw problem("Google sent something else than an account.")
-        } catch (_: GetCredentialCancellationException) {
-            return null
+        } catch (error: GetCredentialCancellationException) {
+            // Google reports an app it does not know as cancelled too, and only the text tells the two apart.
+            val reason = error.errorMessage?.toString().orEmpty()
+            if (reason.isEmpty() || "cancel" in reason.lowercase()) return null
+            throw problem("Google refused the sign-in. This version of the app may not be registered with Google. ($reason)", error)
         } catch (error: NoCredentialException) {
             throw problem("Add a Google account in the settings of this device first.", error)
         } catch (error: GetCredentialException) {
-            throw problem("Google sign-in did not work. Check that Google Play services are up to date.", error)
+            throw problem("Google sign-in did not work. Check that Google Play services are up to date. (${error.errorMessage ?: error.type})", error)
         } catch (error: GoogleIdTokenParsingException) {
             throw problem("Google sign-in did not work. Try again.", error)
         }
