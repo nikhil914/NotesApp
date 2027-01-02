@@ -38,6 +38,7 @@ private data class LockedKey(val version: Int, val salt: String, val rounds: Int
 internal class SyncCipher(val key: ByteArray, private val crypto: SyncCrypto) {
     private val contentKey = subKey("content")
     private val nameKey = subKey("names")
+    private val fileKey = subKey("files")
 
     private fun subKey(purpose: String): ByteString = purpose.encodeUtf8().hmacSha256(key.toByteString())
 
@@ -48,6 +49,10 @@ internal class SyncCipher(val key: ByteArray, private val crypto: SyncCrypto) {
     fun seal(name: String, data: ByteArray): String = Base64.encode(seal(crypto, contentKey.toByteArray(), data, name))
 
     fun open(name: String, sealed: String): ByteArray? = open(crypto, contentKey.toByteArray(), sealed, name)
+
+    fun sealFile(id: String, data: ByteArray): ByteArray = seal(crypto, fileKey.toByteArray(), data, id)
+
+    fun openFile(id: String, sealed: ByteArray): ByteArray? = openBytes(crypto, fileKey.toByteArray(), sealed, id)
 
     /** @return the key as the server may have it. */
     suspend fun lock(passphrase: String): String {
@@ -61,7 +66,11 @@ internal class SyncCipher(val key: ByteArray, private val crypto: SyncCrypto) {
         private const val KEY_SIZE = 32
         private const val SALT_SIZE = 16
         private const val NONCE_SIZE = 12
+        private const val TAG_SIZE = 16
         private const val KEY_CONTEXT = "key"
+
+        /** By how many bytes the encrypted data is longer. */
+        const val ADDED_SIZE = 1 + NONCE_SIZE + TAG_SIZE
 
         /** What OWASP recommends for this function. */
         private const val ROUNDS = 600_000
@@ -107,6 +116,10 @@ internal class SyncCipher(val key: ByteArray, private val crypto: SyncCrypto) {
             } catch (_: IllegalArgumentException) {
                 return null
             }
+            return openBytes(crypto, key, bytes, context)
+        }
+
+        private fun openBytes(crypto: SyncCrypto, key: ByteArray, bytes: ByteArray, context: String): ByteArray? {
             if (bytes.size <= 1 + NONCE_SIZE || bytes[0] != FORMAT.toByte()) return null
             return crypto.open(key, bytes.copyOfRange(1, 1 + NONCE_SIZE), bytes.copyOfRange(1 + NONCE_SIZE, bytes.size), context.encodeToByteArray())
         }

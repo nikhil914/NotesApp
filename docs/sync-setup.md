@@ -104,10 +104,28 @@ phone, add one more Android client with the SHA-1 of the debug key.
     > name, email address or passphrase. Amazon keeps technical logs of requests for up to a month. The data is not shared with anyone else
     > or used for anything but sync.
     >
-    > Data is kept until you delete it or your account. To delete the account and everything in it, use File > Sync account >
+    > Data is kept until you delete it or your account. Deleted notes stay in the trash for 30 days, unless you empty it, and are then removed the next time the app syncs. To delete the account and everything in it, use File > Sync account >
     > Delete account in the app, or `[FILL IN: address of the site]`. It is gone from the server within a day. Text files, the books
     > themselves and your settings are never uploaded.
 14. Change the forms as [google-play-app-content.md](google-play-app-content.md#with-sync) says.
+
+## E. Developer mode (optional)
+
+An account that gives an access code can keep any files on the server, up to 25 MB each. Everyone else can not: the server checks the
+code and the size. All developers together have 5 GB (`fileLimits` in `server/amplify/sync/files.ts`). Without the steps below nobody can
+turn it on.
+
+1. Make up a code of at least 16 characters, for example with a password manager. The server ignores shorter ones. Keep it out of
+   the repository, which is public.
+2. Open the app in Amplify, **Hosting > Secrets > Manage secrets**, and add the secret `DEVELOPER_CODE` with the code as its value. It counts
+   within some minutes.
+3. In NoteRead, open File > Sync account and tap the email address 7 times. Enter the code. From then on there is File > Developer files.
+
+- Changing the secret ends developer mode for every account until it gives the new code. The files stay.
+- Five wrong tries lock an account out of trying for an hour.
+- The files are in an S3 bucket, encrypted by the device like the notes. Unlike the database, S3 has no allowance that stays free, so the
+  files cost some cents a month once the credits of a new account are used up. The budget of step 5 covers this.
+- Google Play wants to know about parts of an app that need a code: Play Console, **App content > App access**.
 
 ## Try it
 
@@ -126,5 +144,6 @@ phone, add one more Android client with the SHA-1 of the debug key.
 | The phone says that sign-in did not work | The package name or the SHA-1 of the Android client is wrong, or the client for this way of installing is missing. New clients can take some minutes. |
 | "The server did not accept this Google account" | `GOOGLE_CLIENT_IDS` does not have the ID the app was built with. Redeploy after a change. |
 | "This is not the passphrase of your account" | Another device chose a different one. A device that syncs can set a new one: File > Sync account > Change passphrase. |
+| "This is not the access code" with the right code | `DEVELOPER_CODE` is missing or shorter than 16 characters. |
 | No "Sign in to sync…" in the menu | The build had no `SYNC_URL`, or no client ID for its platform. |
 | The sync server is busy | Amplify > the app > Monitoring, or CloudWatch > Log groups, has the errors. Notes are never written to the log. |

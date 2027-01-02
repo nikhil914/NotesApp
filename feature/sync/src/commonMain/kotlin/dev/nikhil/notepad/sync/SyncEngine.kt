@@ -1,5 +1,7 @@
 package dev.nikhil.notepad.sync
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.IOException
@@ -28,6 +30,7 @@ data class SyncUpdate(val kind: String, val id: String, val data: String?, val i
  *
  * Runs on one thread. Everything between two requests happens without a pause, so typing can not get lost in between.
  *
+ * @param worker encrypts files, which takes a moment.
  * @param merge called when both sides changed an item and neither deleted it.
  */
 class SyncEngine(
@@ -35,6 +38,7 @@ class SyncEngine(
     private val connection: SyncConnection,
     private val crypto: SyncCrypto,
     private val storage: SyncStorage,
+    worker: CoroutineDispatcher = Dispatchers.Default,
     private val merge: (item: SyncItem, remote: String) -> Merged,
 ) {
     private val server = SyncServer(address, connection)
@@ -43,6 +47,9 @@ class SyncEngine(
     private val saving = Mutex()
     private var cipher: SyncCipher? = null
     private var token: String? = null
+
+    /** Only for accounts in developer mode. */
+    val files = SyncFiles(server, connection, crypto, worker) { session().first to (cipher ?: throw SyncException(SyncException.Problem.Other, "Enter your passphrase first.")) }
 
     /** Null when nobody is signed in on this device. */
     var profile: SyncProfile? = null
@@ -106,7 +113,7 @@ class SyncEngine(
         val answer = server.signIn(idToken)
         try {
             val left = if (profile != null && profile?.account != answer.account) forget() else emptyList()
-            val now = (profile ?: SyncProfile(answer.account, "")).copy(email = emailOf(idToken), lockedKey = answer.key)
+            val now = (profile ?: SyncProfile(answer.account, "")).copy(email = emailOf(idToken), lockedKey = answer.key, isDeveloper = answer.developer)
             storage.saveToken(answer.token)
             storage.saveProfile(now)
             token = answer.token
@@ -153,6 +160,24 @@ class SyncEngine(
         keep(profile.copy(lockedKey = key))
         // Somebody changed it on another device since the last sign-in here. This change is the later one.
         if (key != own) keep(profile.copy(lockedKey = server.setKey(session, own, key)))
+    }
+
+    /** @param code the access code, which only the server knows. */
+    suspend fun turnOnDeveloper(code: String) {
+        val (session, profile) = session()
+        server.turnOnDeveloper(session, code)
+        keep(profile.copy(isDeveloper = true))
+    }
+
+    /** The files stay on the server. */
+    suspend fun turnOffDeveloper() {
+        server.turnOffDeveloper(session().first)
+        developerEnded()
+    }
+
+    /** The server does not take files of this account any more. */
+    suspend fun developerEnded() {
+        keep((profile ?: return).copy(isDeveloper = false))
     }
 
     private fun session(): Pair<String, SyncProfile> {
@@ -222,7 +247,8 @@ class SyncEngine(
                 val updates = absorb(cipher, sent, answer)
                 if (updates.isNotEmpty()) apply(updates)
                 save()
-                val after = before.copy(cursor = answer.cursor, lastSync = now())
+                // Developer mode may have changed while the request ran.
+                val after = (profile ?: before).copy(cursor = answer.cursor, lastSync = now())
                 profile = after
                 storage.saveProfile(after)
                 val moved = answer.results.any { it.status == SAVED } || answer.cursor > before.cursor

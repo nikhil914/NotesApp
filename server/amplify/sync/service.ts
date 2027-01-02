@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { ConditionalCheckFailedException, TransactionCanceledException, type DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { BatchWriteCommand, DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { ApiError } from './errors.js'
+import type { FileService } from './files.js'
 
 /*
  * One table holds everything:
@@ -16,6 +17,8 @@ import { ApiError } from './errors.js'
  * The devices encrypt every item, and its name. `key` opens them, but only together with the user's passphrase, which
  * never gets here.
  *
+ * files.ts adds the rows for the files of developers.
+ *
  * The index `changes` sorts the items of an account by `seq`. Only items have one.
  */
 
@@ -23,6 +26,9 @@ export const limits = {
   /** Compressed bytes of one item. DynamoDB takes 400 KB. */
   itemBytes: 350_000,
   accountBytes: 20_000_000,
+  /** What changes of old items may take on top. A full account can still move notes to the trash, which marks them. */
+  spareBytes: 1_000_000,
+  spareGrowth: 1_000,
   accountItems: 5_000,
   changesPerRequest: 25,
   /** Compressed bytes of one answer. Lambda sends at most 6 MB, and base64 adds a third. */
@@ -70,6 +76,7 @@ interface Account {
   bytes: number
   items: number
   key?: string
+  developer?: string
 }
 
 const itemKey = (kind: string, id: string) => `item#${kind}#${id}`
@@ -81,13 +88,14 @@ export class SyncService {
   constructor(
     client: DynamoDBClient,
     private readonly table: string,
+    private readonly files: FileService,
     private readonly now: () => number = Date.now,
   ) {
     this.db = DynamoDBDocumentClient.from(client)
   }
 
   /** Creates the account on the first sign-in. The token is only returned here, and stored as a hash. */
-  async signIn(googleId: string): Promise<{ token: string; account: string; key: string | null }> {
+  async signIn(googleId: string): Promise<{ token: string; account: string; key: string | null; developer: boolean }> {
     const account = (await this.findAccount(googleId)) ?? (await this.createAccount(googleId))
     const token = randomBytes(32).toString('base64url')
     await this.db.send(
@@ -96,7 +104,8 @@ export class SyncService {
         Item: { pk: `SESSION#${hash(token)}`, sk: 'session', account, googleId, expires: this.seconds() + limits.sessionSeconds },
       }),
     )
-    return { token, account, key: (await this.account(account))?.key ?? null }
+    const row = await this.account(account)
+    return { token, account, key: row?.key ?? null, developer: this.files.isDeveloper(row?.developer) }
   }
 
   /**
@@ -168,6 +177,7 @@ export class SyncService {
       new QueryCommand({ TableName: this.table, KeyConditionExpression: 'pk = :pk', ExpressionAttributeValues: { ':pk': 'DELETED' } }),
     )
     for (const { sk } of deleted.Items ?? []) await this.deleteItems(sk, deadline)
+    await this.files.cleanUp(deadline)
   }
 
   private async findAccount(googleId: string): Promise<string | undefined> {
@@ -195,7 +205,7 @@ export class SyncService {
     }
   }
 
-  private async session(token: string): Promise<{ account: string; googleId: string }> {
+  async session(token: string): Promise<{ account: string; googleId: string }> {
     const key = { pk: `SESSION#${hash(token)}`, sk: 'session' }
     const { Item: session } = await this.db.send(new GetCommand({ TableName: this.table, Key: key, ConsistentRead: true }))
     const left = (session?.expires ?? 0) - this.seconds()
@@ -231,7 +241,8 @@ export class SyncService {
 
       const growth = size - (old?.data?.byteLength ?? 0)
       const added = old === undefined ? 1 : 0
-      if (growth > 0 && usage.bytes + growth > limits.accountBytes) return { kind, id, status: 'full' }
+      const room = limits.accountBytes + (added === 0 && growth <= limits.spareGrowth ? limits.spareBytes : 0)
+      if (growth > 0 && usage.bytes + growth > room) return { kind, id, status: 'full' }
       if (added > 0 && usage.items + added > limits.accountItems) return { kind, id, status: 'full' }
 
       const version = usage.last + 1
@@ -307,6 +318,7 @@ export class SyncService {
   }
 
   private async deleteItems(account: string, deadline: number): Promise<void> {
+    if (!(await this.files.deleteAll(account, deadline))) return
     const pk = `DATA#${account}`
     while (this.now() < deadline) {
       const page = await this.db.send(

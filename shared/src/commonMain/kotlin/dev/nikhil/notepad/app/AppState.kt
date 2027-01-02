@@ -110,7 +110,13 @@ sealed interface AppDialog {
     data class EditParagraph(val block: Int) : AppDialog
     data object SyncAccount : AppDialog
     data object SyncedNotes : AppDialog
-    data class DeleteNote(val id: String, val title: String) : AppDialog
+    data object Trash : AppDialog
+
+    /** @property title of the note when it is only one. */
+    data class DeleteNotes(val ids: Set<String>, val title: String? = null) : AppDialog
+    data class DeleteForever(val ids: Set<String>, val title: String? = null) : AppDialog
+    data object DeveloperFiles : AppDialog
+    data class DeleteFile(val id: String, val name: String) : AppDialog
     data object DeleteAccount : AppDialog
     data object ChangePassphrase : AppDialog
     data object Macros : AppDialog
@@ -148,6 +154,7 @@ data class AppState(
     val speech: SpeechState = SpeechState(),
     val translation: TranslationState = TranslationState(),
     val sync: SyncState = SyncState(),
+    val developer: DeveloperState = DeveloperState(),
 ) {
     val isSplit: Boolean get() = secondTabId != null
 

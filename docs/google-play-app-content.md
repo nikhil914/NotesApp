@@ -51,7 +51,7 @@ The answers above are for versions without sync. The first version that is built
 | Do you provide a way for users to request that their data is deleted? | **Yes** | the same page |
 | Data types | also **Personal info > User IDs** (App functionality, Account management) | the server stores the number of the Google account. The email address is only shown on the device |
 | Data types | nothing more for the synced notes and books | they are end-to-end encrypted, which Google does not count as collected. Proof: `SyncCipher.kt` |
-| App access | **All functionality is available**, with a note that sync needs any Google account | nothing else is behind the sign-in |
+| App access | **All functionality is available**, with a note that sync needs any Google account. Once `DEVELOPER_CODE` is set: **some parts are restricted**, with the way to developer mode and a code for the reviewers | `DeveloperMode.kt`. Nothing else is behind the sign-in |
 | Account deletion | applies, see above | |
 
 "The developer receives nothing" is then no longer true: your server gets the account number and encrypted notes. Change "No account" in the store text to "No account needed".

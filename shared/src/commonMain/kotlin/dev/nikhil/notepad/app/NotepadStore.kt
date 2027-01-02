@@ -76,7 +76,8 @@ class NotepadStore(
     private val reader = BookReader(mutableState, storage, bookFormats, scope, worker, ::bookSaved)
     private val aloud = ReadAloud(mutableState, speech, reader, scope, ::changeSettings, ::notify)
     private val translate = Translate(mutableState, translator, reader, scope, ::changeSettings, ::addText, ::notify)
-    private val sync: Sync = Sync(mutableState, sync, storage, reader, scope, NoteTabs())
+    private val sync: Sync = Sync(mutableState, sync, storage, reader, scope, NoteTabs(), worker)
+    private val developer = DeveloperMode(mutableState, this.sync, files, scope, ::notify)
 
     /** The sentence being read aloud. It changes too often to be part of [state]. */
     val narration: StateFlow<NarrationState> get() = aloud.narration
@@ -224,6 +225,7 @@ class NotepadStore(
                 aloud.dialogClosed()
                 translate.dialogClosed()
                 sync.dialogClosed()
+                developer.dialogClosed()
                 closeDialog()
             }
             is AppIntent.DismissNotice -> mutableState.update { if (it.notice?.id == intent.id) it.copy(notice = null) else it }
@@ -236,6 +238,7 @@ class NotepadStore(
             is SpeechIntent -> aloud.handle(intent)
             is TranslateIntent -> translate.handle(intent)
             is SyncIntent -> sync.handle(intent)
+            is DeveloperIntent -> developer.handle(intent)
         }
     }
 

@@ -43,6 +43,9 @@ interface DocumentFiles {
 
     suspend fun modifiedAt(file: FileRef): Long?
 
+    /** In bytes, to turn down large files before [read]. Null when nobody knows. */
+    suspend fun size(file: FileRef): Long? = null
+
     /** A reference to a file that the app itself keeps at [path]. */
     suspend fun ownFile(path: String, name: String): FileRef = FileRef(path, name, path)
 }
@@ -111,6 +114,10 @@ class FileKitDocumentFiles(private val dispatcher: CoroutineDispatcher) : Docume
         } catch (_: Exception) {
             null
         }
+    }
+
+    override suspend fun size(file: FileRef): Long? = guarded("Could not open ${file.name}") {
+        withContext(dispatcher) { resolve(file).size() }
     }
 
     private fun sessionReference(file: PlatformFile) =
