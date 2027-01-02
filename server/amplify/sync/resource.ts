@@ -6,7 +6,7 @@ if (!clientIds) throw new Error('Set GOOGLE_CLIENT_IDS to the web and desktop cl
 export const api = defineFunction({
   name: 'sync-api',
   entry: './handler.ts',
-  runtime: 22,
+  runtime: 24,
   memoryMB: 256,
   timeoutSeconds: 20,
   logging: { retention: '1 month' },
@@ -18,7 +18,7 @@ export const api = defineFunction({
 export const cleanUp = defineFunction({
   name: 'sync-clean-up',
   entry: './clean-up.ts',
-  runtime: 22,
+  runtime: 24,
   memoryMB: 256,
   timeoutSeconds: 300,
   logging: { retention: '1 month' },
