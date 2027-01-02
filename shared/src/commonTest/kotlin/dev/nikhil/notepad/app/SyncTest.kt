@@ -14,6 +14,7 @@ import dev.nikhil.notepad.sync.GoogleSignIn
 import dev.nikhil.notepad.sync.SyncConnection
 import dev.nikhil.notepad.sync.SyncCrypto
 import dev.nikhil.notepad.sync.SyncException
+import dev.nikhil.notepad.sync.SyncItem
 import dev.nikhil.notepad.sync.SyncReply
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.text.EditorAction
@@ -45,6 +46,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 /** Two devices and a server that follows the rules of the real one. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,6 +63,11 @@ class SyncTest {
         var maxLength = Int.MAX_VALUE
         private var count = 0L
 
+        /** What the bucket holds, and which of it was confirmed with its name. */
+        val bucket = HashMap<String, ByteArray>()
+        val files = LinkedHashMap<String, Pair<String, Long>>()
+        val developers = HashSet<String>()
+
         fun stored(account: String, kind: String) = accounts[account].orEmpty().filter { it.key.first == kind && it.value.data != null }
 
         fun answer(method: String, path: String, token: String?, body: String?): SyncReply {
@@ -75,9 +82,11 @@ class SyncTest {
                     put("token", session)
                     put("account", user)
                     put("key", keys[user]?.let(::JsonPrimitive) ?: JsonNull)
+                    put("developer", user in developers)
                 }.toString())
             }
             val user = sessions[token] ?: return SyncReply(401, """{"error":"signed_out"}""")
+            if (path == "/v1/developer" || path.startsWith("/v1/files")) return developer(method, path, user, body?.let { Json.parseToJsonElement(it).jsonObject })
             if (method == "DELETE") {
                 if (path == "/v1/account") {
                     accounts.remove(user)
@@ -94,6 +103,44 @@ class SyncTest {
                 return SyncReply(200, buildJsonObject { put("key", keys[user]) }.toString())
             }
             return SyncReply(200, sync(accounts.getValue(user), Json.parseToJsonElement(body!!).jsonObject).toString())
+        }
+
+        private fun developer(method: String, path: String, user: String, body: kotlinx.serialization.json.JsonObject?): SyncReply {
+            fun refuse(status: Int, error: String) = SyncReply(status, """{"error":"$error"}""")
+            if (path == "/v1/developer") {
+                if (method == "DELETE") developers -= user
+                else if (body!!.getValue("code").jsonPrimitive.content == CODE) developers += user
+                else return refuse(403, "wrong_code")
+                return SyncReply(200, "{}")
+            }
+            if (user !in developers) return refuse(403, "not_developer")
+            val id = path.removePrefix("/v1/files").removePrefix("/")
+            return when {
+                method == "POST" -> {
+                    val new = body!!.getValue("id").jsonPrimitive.content
+                    files[new] = body.getValue("name").jsonPrimitive.content to body.getValue("bytes").jsonPrimitive.long
+                    SyncReply(200, """{"url":"https://bucket.test/$new"}""")
+                }
+                method == "PUT" -> if (bucket[id]?.size?.toLong() == files[id]?.second) SyncReply(200, "{}") else refuse(409, "not_uploaded")
+                method == "DELETE" -> {
+                    files -= id
+                    bucket -= id
+                    SyncReply(200, "{}")
+                }
+                id.isNotEmpty() -> SyncReply(200, """{"url":"https://bucket.test/$id"}""")
+                else -> SyncReply(200, buildJsonObject {
+                    putJsonArray("files") {
+                        for ((key, file) in files) addJsonObject {
+                            put("id", key)
+                            put("name", file.first)
+                            put("bytes", file.second)
+                            put("created", 1)
+                        }
+                    }
+                    put("used", 5)
+                    put("total", 10)
+                }.toString())
+            }
         }
 
         private fun sync(items: HashMap<Pair<String, String>, Stored>, request: kotlinx.serialization.json.JsonObject) = buildJsonObject {
@@ -144,8 +191,13 @@ class SyncTest {
         var user: String? = "ann"
         var isOnline = true
         var losesAnswers = false
+        var failsUploads = false
         var toSave: String? = null
         var beforeAnswer: () -> Unit = {}
+        var picked = listOf(FileRef("moby.book", "moby.book", "moby.book"))
+        val contents = HashMap<String, ByteArray>()
+        val sizes = HashMap<String, Long>()
+        val written = HashMap<String, ByteArray>()
 
         override suspend fun call(method: String, url: String, token: String?, json: String?): SyncReply {
             if (!isOnline) throw SyncException(SyncException.Problem.Unreachable, "No connection to the sync server.")
@@ -155,15 +207,22 @@ class SyncTest {
             return reply
         }
 
+        override suspend fun upload(url: String, bytes: ByteArray) {
+            if (failsUploads) throw SyncException(SyncException.Problem.Unreachable, "The connection was lost. Try again.")
+            server.bucket[url.removePrefix("https://bucket.test/")] = bytes
+        }
+
+        override suspend fun download(url: String) = server.bucket.getValue(url.removePrefix("https://bucket.test/"))
         override fun compress(text: String) = text.encodeToByteArray()
         override fun expand(bytes: ByteArray) = bytes.decodeToString()
         override suspend fun signIn() = user
         override suspend fun signOut() = Unit
 
-        override suspend fun pickToOpen() = listOf(FileRef("moby.book", "moby.book", "moby.book"))
+        override suspend fun pickToOpen() = picked
+        override suspend fun size(file: FileRef) = sizes[file.name]
         override suspend fun pickToSave(suggestedName: String) = toSave?.let { FileRef(it, it, it) }
-        override suspend fun read(file: FileRef) = LoadedFile(BOOK.encodeToByteArray(), 1)
-        override suspend fun write(file: FileRef, bytes: ByteArray) = SavedFile(file, 2)
+        override suspend fun read(file: FileRef) = LoadedFile(contents[file.name] ?: BOOK.encodeToByteArray(), 1)
+        override suspend fun write(file: FileRef, bytes: ByteArray) = SavedFile(file, 2).also { written[file.name] = bytes }
         override suspend fun modifiedAt(file: FileRef) = 1L
     }
 
@@ -227,6 +286,11 @@ class SyncTest {
     private fun TestScope.notes(store: NotepadStore): List<SyncedNote> {
         send(store, SyncIntent.ShowNotes)
         return store.state.value.sync.notes.also { send(store, AppIntent.CloseDialog) }
+    }
+
+    private fun TestScope.trash(store: NotepadStore): List<SyncedNote> {
+        send(store, SyncIntent.ShowTrash)
+        return store.state.value.sync.trash.also { send(store, AppIntent.CloseDialog) }
     }
 
     private fun TestScope.openFirst(store: NotepadStore) = send(store, SyncIntent.OpenNote(notes(store).first().id))
@@ -342,6 +406,130 @@ class SyncTest {
     }
 
     @Test
+    fun aDeletedNoteStaysInTheTrashOfEveryDeviceUntilItIsRestored() = runTest {
+        val a = start(phone)
+        type(a, "one")
+        signIn(a)
+        val b = start(laptop)
+        signIn(b)
+        send(a, SyncIntent.DeleteNotes(setOf(notes(a).single().id)))
+        sync(a, b)
+        assertEquals(emptyList(), notes(b))
+        assertEquals(listOf("one"), trash(b).map { it.preview })
+        send(b, SyncIntent.RestoreNote(trash(b).single().id))
+        sync(b, a)
+        assertEquals(emptyList(), trash(a))
+        assertEquals(listOf("one"), notes(a).map { it.preview })
+        assertEquals(emptyList(), start(phone).texts, "a deleted note does not come back as a tab")
+    }
+
+    @Test
+    fun deletingForeverLeavesNothingOnTheServer() = runTest {
+        val a = start(phone)
+        type(a, "one")
+        signIn(a)
+        send(a, AppIntent.NewTab)
+        type(a, "two")
+        send(a, SyncIntent.DeleteNotes(notes(a).map { it.id }.toSet()))
+        sync(a)
+        assertEquals(emptyList(), a.texts)
+        assertEquals(2, server.stored("ann", "note").size)
+        send(a, SyncIntent.DeleteForever(trash(a).map { it.id }.toSet()))
+        sync(a)
+        assertEquals(emptyList(), trash(a))
+        assertEquals(0, server.stored("ann", "note").size)
+    }
+
+    @Test
+    fun theTrashEmptiesItselfAfterAMonth() = runTest {
+        val day = 24 * 3600 * 1000L
+        val now = Clock.System.now().toEpochMilliseconds()
+        val items = "/private/sync/items".toPath()
+        signIn(start(phone))
+        phone.disk.createDirectories(items)
+        for ((id, age) in listOf("Old" to 31, "New" to 29)) {
+            val data = SyncedData.write(Note(id, "x", deletedAt = now - age * day))
+            val item = SyncItem("note", id, version = 1, base = data, local = data)
+            phone.disk.write(items / "note-$id.json") { writeUtf8(Json.encodeToString(SyncItem.serializer(), item)) }
+        }
+        val a = start(phone)
+        sync(a)
+        assertEquals(listOf("New"), trash(a).map { it.title })
+    }
+
+    @Test
+    fun aDeletedNoteIsNotOpenedAgainBySigningOut() = runTest {
+        val a = start(phone)
+        type(a, "one")
+        signIn(a)
+        phone.isOnline = false
+        send(a, SyncIntent.DeleteNotes(setOf(notes(a).single().id)), SyncIntent.SignOut)
+        assertEquals(emptyList(), a.texts)
+    }
+
+    @Test
+    fun developersKeepEncryptedFilesOnTheServer() = runTest {
+        val a = start(phone)
+        signIn(a)
+        send(a, DeveloperIntent.Show, DeveloperIntent.TurnOn("wrong"))
+        assertFalse(a.sync.isDeveloper)
+        assertEquals("This is not the access code.", a.state.value.developer.problem)
+        send(a, DeveloperIntent.TurnOn(CODE))
+        assertTrue(a.sync.isDeveloper)
+        assertEquals(emptyList(), a.state.value.developer.files)
+
+        val photo = "a secret photo".encodeToByteArray()
+        phone.contents["photo.jpg"] = photo
+        phone.sizes["video.mp4"] = 25L * 1024 * 1024 + 1
+        phone.picked = listOf("video.mp4", "photo.jpg").map { FileRef(it, it, it) }
+        send(a, DeveloperIntent.Upload)
+        val file = a.state.value.developer.files!!.single()
+        assertEquals("photo.jpg", file.name)
+        // The stand-in for the encryption adds 16 bytes more than the real one.
+        assertEquals(photo.size + 16L, file.size)
+        assertEquals("video.mp4 is too large. The limit is 25 MB.", a.state.value.developer.problem)
+        assertFalse(server.bucket.values.single().decodeToString().contains("secret"))
+        assertTrue(server.bodies.none { "photo.jpg" in it })
+
+        val b = start(laptop)
+        signIn(b)
+        assertTrue(b.sync.isDeveloper)
+        laptop.toSave = "copy.jpg"
+        send(b, DeveloperIntent.Show)
+        send(b, DeveloperIntent.Download(b.state.value.developer.files!!.single()))
+        assertEquals("a secret photo", laptop.written["copy.jpg"]?.decodeToString())
+        send(b, DeveloperIntent.Delete(file.id))
+        assertEquals(emptyList(), b.state.value.developer.files)
+        assertTrue(server.bucket.isEmpty())
+    }
+
+    @Test
+    fun aFailedUploadLeavesNothingBehind() = runTest {
+        val a = start(phone)
+        signIn(a)
+        send(a, DeveloperIntent.Show, DeveloperIntent.TurnOn(CODE))
+        phone.failsUploads = true
+        send(a, DeveloperIntent.Upload)
+        assertEquals("The connection was lost. Try again.", a.state.value.developer.problem)
+        assertNull(a.state.value.developer.activity)
+        assertTrue(server.files.isEmpty())
+    }
+
+    @Test
+    fun aChangedAccessCodeEndsDeveloperMode() = runTest {
+        val a = start(phone)
+        signIn(a)
+        send(a, DeveloperIntent.Show, DeveloperIntent.TurnOn(CODE), AppIntent.CloseDialog)
+        server.developers.clear()
+        assertTrue(a.sync.isDeveloper)
+        send(a, DeveloperIntent.Show)
+        assertFalse(a.sync.isDeveloper)
+        assertEquals("Developer mode is off. Enter the access code again.", a.state.value.developer.problem)
+        sync(a)
+        assertFalse(start(phone).sync.isDeveloper)
+    }
+
+    @Test
     fun aDeletedNoteClosesOnTheOtherDeviceUnlessItChangedThere() = runTest {
         val a = start(phone)
         type(a, "one")
@@ -349,7 +537,7 @@ class SyncTest {
         val b = start(laptop)
         signIn(b)
         openFirst(b)
-        send(a, SyncIntent.DeleteNote(notes(a).single().id))
+        send(a, SyncIntent.DeleteNotes(setOf(notes(a).single().id)))
         sync(a, b)
         assertEquals(emptyList(), b.texts)
         assertEquals("“Untitled” was deleted on another device.", b.state.value.notice?.text)
@@ -358,7 +546,7 @@ class SyncTest {
         sync(b, a)
         laptop.isOnline = false
         type(b, "more ")
-        send(a, SyncIntent.DeleteNote(notes(a).single().id))
+        send(a, SyncIntent.DeleteNotes(setOf(notes(a).single().id)))
         laptop.isOnline = true
         sync(b, a)
         assertEquals(listOf("more two"), notes(a).map { it.preview })
@@ -655,6 +843,7 @@ class SyncTest {
     }
 
     private companion object {
+        const val CODE = "the access code"
         const val PASSPHRASE = "four words are enough"
         val BOOK = (1..10).joinToString("\n\n") { "Paragraph $it of the whale story." }
     }

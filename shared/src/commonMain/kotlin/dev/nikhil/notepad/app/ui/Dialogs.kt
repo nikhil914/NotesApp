@@ -49,7 +49,9 @@ import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.FoundLine
+import dev.nikhil.notepad.app.DeveloperIntent
 import dev.nikhil.notepad.app.SyncIntent
+import dev.nikhil.notepad.app.TRASH_DAYS
 import dev.nikhil.notepad.data.FileRef
 import dev.nikhil.notepad.data.SavedMacro
 import dev.nikhil.notepad.narrator.NarrationState
@@ -81,11 +83,29 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         AppDialog.Macros -> MacrosDialog(state, close, send)
         AppDialog.SyncAccount -> SyncAccountDialog(state.sync, close, send)
         AppDialog.SyncedNotes -> SyncedNotesDialog(state.sync, close, send)
-        is AppDialog.DeleteNote -> Question(
-            title = "Delete “${dialog.title}”?",
-            text = "The note is deleted on all your devices.",
-            confirm = "Delete" to { send(SyncIntent.DeleteNote(dialog.id)) },
+        AppDialog.Trash -> TrashDialog(state.sync, close, send)
+        is AppDialog.DeleteNotes -> Question(
+            title = "Delete ${nameOf(dialog.ids, dialog.title)}?",
+            text = if (dialog.ids.size == 1) {
+                "The note is deleted from the server and from all your devices. You can bring it back from the trash for $TRASH_DAYS days."
+            } else {
+                "The notes are deleted from the server and from all your devices. You can bring them back from the trash for $TRASH_DAYS days."
+            },
+            confirm = "Delete" to { send(SyncIntent.DeleteNotes(dialog.ids)) },
             onDismiss = { send(SyncIntent.ShowNotes) },
+        )
+        is AppDialog.DeleteForever -> Question(
+            title = "Delete ${nameOf(dialog.ids, dialog.title)} forever?",
+            text = "The text is removed from the server and from all your devices. This can not be undone.",
+            confirm = "Delete forever" to { send(SyncIntent.DeleteForever(dialog.ids)) },
+            onDismiss = { send(SyncIntent.ShowTrash) },
+        )
+        AppDialog.DeveloperFiles -> DeveloperFilesDialog(state.sync, state.developer, close, send)
+        is AppDialog.DeleteFile -> Question(
+            title = "Delete “${dialog.name}”?",
+            text = "The file is removed from the server. This can not be undone.",
+            confirm = "Delete" to { send(DeveloperIntent.Delete(dialog.id)) },
+            onDismiss = { send(DeveloperIntent.Show) },
         )
         AppDialog.ChangePassphrase -> ChangePassphraseDialog(state.sync, send)
         AppDialog.DeleteAccount -> Question(
@@ -134,6 +154,8 @@ internal fun AppDialogs(state: AppState, narration: StateFlow<NarrationState>, u
         )
     }
 }
+
+private fun nameOf(ids: Set<String>, title: String?) = if (title != null) "“$title”" else if (ids.size == 1) "1 note" else "${ids.size} notes"
 
 /** The frame every dialog shares. */
 @Composable

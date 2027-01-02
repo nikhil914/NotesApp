@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict'
 import { before, beforeEach, test } from 'node:test'
 import { ScanCommand } from '@aws-sdk/client-dynamodb'
+import { S3Client } from '@aws-sdk/client-s3'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { createApi } from '../amplify/sync/api.js'
+import { fileLimits, FileService } from '../amplify/sync/files.js'
 import { googleCheck } from '../amplify/sync/google.js'
 import { limits, SyncService } from '../amplify/sync/service.js'
+import { BucketStore, type FileStore } from '../amplify/sync/store.js'
 import { client, createTable } from './table.js'
 
 const CLIENT = 'web.apps.googleusercontent.com'
+const CODE = 'correct horse battery'
 let keys: CryptoKeyPair
 let table: string
 let now: number
 let service: SyncService
+let code: string | undefined
+let bucket: Map<string, number>
 let api: ReturnType<typeof createApi>
 
 before(async () => {
@@ -21,9 +27,18 @@ before(async () => {
 beforeEach(async () => {
   table = await createTable()
   now = Date.now()
-  service = new SyncService(client, table, () => now)
+  code = CODE
+  bucket = new Map()
+  const store: FileStore = {
+    uploadUrl: async (key, bytes) => `put ${key} ${bytes}`,
+    downloadUrl: async (key) => `get ${key}`,
+    size: async (key) => bucket.get(key),
+    delete: async (key) => void bucket.delete(key),
+  }
+  const files = new FileService(client, table, store, () => code, () => now)
+  service = new SyncService(client, table, files, () => now)
   const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(keys.publicKey)), alg: 'RS256' }] })
-  api = createApi(service, googleCheck([CLIENT], jwks))
+  api = createApi(service, files, googleCheck([CLIENT], jwks))
 })
 
 async function call(method: string, path: string, body?: unknown, token?: string): Promise<{ status: number; body: any }> {
@@ -149,8 +164,10 @@ test('keeps to the limits', async (t) => {
   assert.equal((await sync(token, 0, note('b', 0, 'x'.repeat(11)))).results[0].status, 'full')
   assert.equal((await sync(token, 0, note('b', 0, 'x'))).results[0].status, 'saved')
   assert.equal((await sync(token, 0, note('c', 0, ''))).results[0].status, 'full')
+  assert.equal((await sync(token, 0, note('b', 2, 'x'.repeat(20)))).results[0].status, 'saved', 'a full account can still mark a note as deleted')
+  assert.equal((await sync(token, 0, note('b', 3, 'x'.repeat(2000)))).results[0].status, 'full')
   assert.equal((await sync(token, 0, note('a', 1, 'small'))).results[0].status, 'saved')
-  assert.equal((await sync(token, 0, note('b', 2, 'x'.repeat(1000)))).results[0].status, 'saved', 'a smaller note makes room')
+  assert.equal((await sync(token, 0, note('b', 3, 'x'.repeat(1000)))).results[0].status, 'saved', 'a smaller note makes room')
 })
 
 test('sessions end', async () => {
@@ -223,4 +240,147 @@ test('keeps the locked key of the account, and the first one wins', async () => 
   assert.equal((await call('POST', '/v1/sessions', { idToken: await idToken('bob') })).body.key, null)
   assert.equal((await put(phone, 'x'.repeat(2_001), 'locked again')).status, 400)
   assert.equal((await call('PUT', '/v1/key', { key: 'a', old: null })).status, 401)
+})
+
+const turnOn = (token: string, code = CODE) => call('POST', '/v1/developer', { code }, token)
+const fileId = (n: number) => n.toString(16).padStart(32, '0')
+const start = (token: string, n: number, bytes = 1000) => call('POST', '/v1/files', { id: fileId(n), name: `name ${n}`, bytes }, token)
+const list = async (token: string) => (await call('GET', '/v1/files', undefined, token)).body
+
+/** What a device does, with the bucket in the middle. */
+async function upload(token: string, n: number, bytes = 1000) {
+  const [, key, size] = (await start(token, n, bytes)).body.url.split(' ')
+  bucket.set(key, Number(size))
+  return call('PUT', `/v1/files/${fileId(n)}`, undefined, token)
+}
+
+const developer = async (sub = 'ana') => {
+  const token = await signIn(sub)
+  assert.equal((await turnOn(token)).status, 200)
+  return token
+}
+
+test('only an account that gave the code can use files', async () => {
+  const token = await signIn()
+  const refused = { status: 403, body: { error: 'not_developer' } }
+  const tryAll = async (token: string) => {
+    assert.deepEqual(await start(token, 1), refused)
+    for (const method of ['GET', 'PUT', 'DELETE']) assert.deepEqual(await call(method, `/v1/files/${fileId(1)}`, undefined, token), refused)
+    assert.deepEqual(await call('GET', '/v1/files', undefined, token), refused)
+  }
+  await tryAll(token)
+  assert.deepEqual(await turnOn(token, 'not the right code'), { status: 403, body: { error: 'wrong_code' } })
+  await tryAll(token)
+  assert.equal((await turnOn(token, ` ${CODE} `)).status, 200)
+  assert.equal((await start(token, 1)).status, 200)
+  await tryAll(await signIn('ben'))
+  assert.equal((await call('GET', '/v1/files')).status, 401)
+
+  const again = async () => (await call('POST', '/v1/sessions', { idToken: await idToken('ana') })).body.developer
+  assert.equal(await again(), true, 'a new device of the account is in developer mode')
+  code = 'another code of the day'
+  await tryAll(token)
+  assert.equal(await again(), false, 'a new code ends developer mode everywhere')
+  code = CODE
+  await call('DELETE', '/v1/developer', undefined, token)
+  await tryAll(token)
+})
+
+test('a missing or short code turns developer mode off', async () => {
+  const token = await signIn()
+  for (const unset of [undefined, '', 'short', '<value will be resolved during runtime>']) {
+    code = unset
+    now += 3601 * 1000
+    assert.equal((await turnOn(token, unset ?? '')).status, 403, String(unset))
+  }
+})
+
+test('codes can not be guessed', async () => {
+  const token = await signIn()
+  const answers = await Promise.all(Array.from({ length: 12 }, () => turnOn(token, 'a guess that is wrong')))
+  assert.equal(answers.filter((answer) => answer.body.error === 'wrong_code').length, 5)
+  assert.deepEqual((await turnOn(token)).body, { error: 'too_many_tries' })
+  assert.equal((await turnOn(await signIn('ben'))).status, 200, 'other people are not locked out')
+  now += 3601 * 1000
+  assert.equal((await turnOn(token)).status, 200)
+})
+
+test('files are uploaded, listed, linked and deleted', async () => {
+  const token = await developer()
+  const { url } = (await start(token, 1, 1234)).body
+  const key = url.split(' ')[1]
+  assert.equal(url, `put ${key} 1234`)
+  assert.deepEqual((await list(token)).files, [], 'not there before it is uploaded')
+  assert.equal((await call('GET', `/v1/files/${fileId(1)}`, undefined, token)).status, 404)
+  assert.deepEqual((await call('PUT', `/v1/files/${fileId(1)}`, undefined, token)).body, { error: 'not_uploaded' })
+  bucket.set(key, 1234)
+  for (let i = 0; i < 2; i++) assert.equal((await call('PUT', `/v1/files/${fileId(1)}`, undefined, token)).status, 200)
+  assert.equal((await start(token, 1)).status, 409)
+  const { files, used } = await list(token)
+  assert.deepEqual(files, [{ id: fileId(1), name: 'name 1', bytes: 1234, created: now }])
+  assert.equal(used, 1234)
+  assert.deepEqual((await call('GET', `/v1/files/${fileId(1)}`, undefined, token)).body, { url: `get ${key}` })
+
+  const ben = await developer('ben')
+  assert.equal((await call('GET', `/v1/files/${fileId(1)}`, undefined, ben)).status, 404, 'developers do not see the files of each other')
+  await call('DELETE', `/v1/files/${fileId(1)}`, undefined, ben)
+  assert.equal(bucket.size, 1)
+  for (let i = 0; i < 2; i++) assert.equal((await call('DELETE', `/v1/files/${fileId(1)}`, undefined, token)).status, 200)
+  assert.equal(bucket.size, 0)
+  assert.deepEqual((await sync(token)).items, [], 'files are not among the notes')
+})
+
+test('files keep to the limits', async (t) => {
+  const token = await developer()
+  assert.equal((await start(token, 1, fileLimits.fileBytes)).status, 200)
+  assert.deepEqual((await start(token, 2, fileLimits.fileBytes + 1)).body, { error: 'too_large' })
+  for (const bytes of [0, -1, 1.5, '5']) assert.equal((await start(token, 2, bytes as number)).status, 400)
+  assert.equal((await call('POST', '/v1/files', { id: '../ben', name: 'x', bytes: 5 }, token)).status, 400)
+
+  const before = { ...fileLimits }
+  t.after(() => Object.assign(fileLimits, before))
+  const ben = await developer('ben')
+  fileLimits.totalBytes = fileLimits.fileBytes + 100
+  assert.deepEqual((await start(ben, 1, 101)).body, { error: 'full' }, 'the room is shared')
+  assert.equal((await start(ben, 1, 100)).status, 200)
+  await call('DELETE', `/v1/files/${fileId(1)}`, undefined, token)
+  assert.equal((await start(ben, 2, 101)).status, 200, 'deleting makes room')
+  fileLimits.totalFiles = 2
+  assert.deepEqual((await start(ben, 3, 1)).body, { error: 'full' })
+})
+
+test('the clean-up removes uploads that were given up', async () => {
+  const token = await developer()
+  await upload(token, 1)
+  const key = (await start(token, 2)).body.url.split(' ')[1]
+  bucket.set(key, 1000)
+  await service.cleanUp(now + 60_000)
+  assert.equal(bucket.size, 2, 'it may still be uploading')
+  now += fileLimits.uploadSeconds * 1000 + 1
+  await service.cleanUp(now + 60_000)
+  assert.equal(bucket.size, 1)
+  assert.deepEqual((await list(token)).files.map((file: any) => file.id), [fileId(1)])
+  const usage = (await rows()).find((row) => row.pk.S === 'FILES')!
+  assert.deepEqual([usage.bytes.N, usage.files.N], ['1000', '1'])
+})
+
+test('deleting an account deletes its files', async () => {
+  const token = await developer()
+  await upload(token, 1)
+  await sync(token, 0, note('a', 0, 'one'))
+  await service.deleteAccount(token, now - 1)
+  assert.equal(bucket.size, 1)
+  await service.cleanUp(now + 60_000)
+  assert.equal(bucket.size, 0)
+  const left = await rows()
+  assert.deepEqual(left.map((row) => row.pk.S), ['FILES'])
+  assert.equal(left[0].bytes.N, '0')
+})
+
+test('a link for uploading fixes the size', async () => {
+  const s3 = new S3Client({ region: 'local', credentials: { accessKeyId: 'a', secretAccessKey: 'b' }, requestChecksumCalculation: 'WHEN_REQUIRED' })
+  const url = new URL(await new BucketStore('files', s3).uploadUrl('account/id', 1234, 60))
+  assert.equal(url.searchParams.get('X-Amz-SignedHeaders'), 'content-length;host')
+  assert.equal(url.searchParams.get('X-Amz-Expires'), '60')
+  assert.ok(![...url.searchParams.keys()].some((name) => name.includes('checksum')))
 })

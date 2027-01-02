@@ -11,6 +11,7 @@ import dev.nikhil.notepad.sync.SyncItem
 import dev.nikhil.notepad.sync.SyncStorage
 import dev.nikhil.notepad.sync.SyncUpdate
 import dev.nikhil.notepad.text.Rope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,8 +35,19 @@ class SyncSupport(
 /** What the user has to do before anything is synced. */
 enum class PassphraseNeed { Choose, Enter }
 
-/** @property preview the first words of the text. */
-data class SyncedNote(val id: String, val title: String, val preview: String, val changedAt: Long, val isOpen: Boolean, val problem: SyncItem.Problem?)
+/**
+ * @property preview the first words of the text.
+ * @property deletedAt when it was moved to the trash, if it is there.
+ */
+data class SyncedNote(
+    val id: String,
+    val title: String,
+    val preview: String,
+    val changedAt: Long,
+    val isOpen: Boolean,
+    val problem: SyncItem.Problem?,
+    val deletedAt: Long? = null,
+)
 
 /**
  * @property email the account in use. Null when nobody is signed in.
@@ -46,7 +58,9 @@ data class SyncedNote(val id: String, val title: String, val preview: String, va
  * @property problem why the last try to sync failed.
  * @property lastSync when the server and this device were the same last. 0 when never.
  * @property refused number of items the server does not take.
- * @property notes filled while the list of notes is shown.
+ * @property notes filled while the list of notes or the trash is shown.
+ * @property trash the same for deleted notes.
+ * @property isDeveloper the account may keep files on the server.
  */
 data class SyncState(
     val isAvailable: Boolean = false,
@@ -60,6 +74,8 @@ data class SyncState(
     val lastSync: Long = 0,
     val refused: Int = 0,
     val notes: List<SyncedNote> = emptyList(),
+    val trash: List<SyncedNote> = emptyList(),
+    val isDeveloper: Boolean = false,
 ) {
     val isSignedIn: Boolean get() = email != null
 }
@@ -73,7 +89,14 @@ sealed interface SyncIntent : AppIntent {
     data object SyncNow : SyncIntent
     data object ShowNotes : SyncIntent
     data class OpenNote(val id: String) : SyncIntent
-    data class DeleteNote(val id: String) : SyncIntent
+    data object ShowTrash : SyncIntent
+
+    /** Moves notes to the trash on all devices. */
+    data class DeleteNotes(val ids: Set<String>) : SyncIntent
+    data class RestoreNote(val id: String) : SyncIntent
+
+    /** Removes the text of notes from the server and from all devices. */
+    data class DeleteForever(val ids: Set<String>) : SyncIntent
 
     /** Puts the text of a file into a new note. */
     data object CopyToNotes : SyncIntent
@@ -81,6 +104,9 @@ sealed interface SyncIntent : AppIntent {
 
 /** The note a tab had when it was last compared, to skip tabs without changes. */
 internal class Captured(val text: Rope, val title: String, val language: String?)
+
+/** How long a deleted note can be brought back. */
+internal const val TRASH_DAYS = 30
 
 /** What [Sync] does with the tabs of [NotepadStore]. */
 internal interface SyncHost {
@@ -106,13 +132,14 @@ internal class Sync(
     private val reader: BookReader,
     private val scope: CoroutineScope,
     private val host: SyncHost,
+    worker: CoroutineDispatcher,
 ) {
-    private val engine = support?.let {
-        SyncEngine(it.address, it.connection, it.crypto, it.storage) { item, remote -> SyncedData.merge(item, remote, host::newId) }
+    internal val engine = support?.let {
+        SyncEngine(it.address, it.connection, it.crypto, it.storage, worker) { item, remote -> SyncedData.merge(item, remote, host::newId) }
     }
 
     /** One thing at a time talks to the server. */
-    private val lock = Mutex()
+    internal val lock = Mutex()
     private var running: Job? = null
     private var timer: Job? = null
     private var polling: Job? = null
@@ -128,10 +155,11 @@ internal class Sync(
         show()
     }
 
-    private fun show(change: (SyncState) -> SyncState = { it }) {
+    internal fun show(change: (SyncState) -> SyncState = { it }) {
         val engine = engine ?: return
         val items = engine.items(SyncedData.NOTE) + engine.items(SyncedData.BOOK)
         state.update { now ->
+            val (trash, notes) = if (now.dialog == AppDialog.SyncedNotes || now.dialog == AppDialog.Trash) notes(engine).partition { it.deletedAt != null } else NO_NOTES
             now.copy(
                 sync = change(now.sync).copy(
                     isAvailable = true,
@@ -144,7 +172,9 @@ internal class Sync(
                     },
                     lastSync = engine.profile?.lastSync ?: 0,
                     refused = items.count { it.problem != null } + tabs.count(::isTooLong),
-                    notes = if (now.dialog == AppDialog.SyncedNotes) notes(engine) else emptyList(),
+                    notes = notes,
+                    trash = trash.sortedByDescending { it.deletedAt },
+                    isDeveloper = engine.canSync && engine.profile?.isDeveloper == true,
                 ),
             )
         }
@@ -153,7 +183,7 @@ internal class Sync(
     private fun notes(engine: SyncEngine): List<SyncedNote> = engine.items(SyncedData.NOTE).mapNotNull { item ->
         val note = SyncedData.note(item.local) ?: return@mapNotNull null
         val preview = note.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim().take(PREVIEW_LENGTH)
-        SyncedNote(item.id, note.title, preview, note.changedAt, tabs.any { it.noteId == item.id }, item.problem)
+        SyncedNote(item.id, note.title, preview, note.changedAt, tabs.any { it.noteId == item.id }, item.problem, note.deletedAt)
     }.sortedByDescending { it.changedAt }
 
     suspend fun handle(intent: SyncIntent) {
@@ -170,20 +200,34 @@ internal class Sync(
             }
             SyncIntent.ShowNotes -> {
                 capture()
-                state.update { it.copy(dialog = AppDialog.SyncedNotes) }
-                show()
+                showList(AppDialog.SyncedNotes)
                 start()
             }
+            SyncIntent.ShowTrash -> showList(AppDialog.Trash)
             is SyncIntent.OpenNote -> {
                 state.update { it.copy(dialog = null) }
                 val note = SyncedData.note(engine.item(SyncedData.NOTE, intent.id)?.local) ?: return
                 host.openNote(intent.id, note, select = true)
             }
-            is SyncIntent.DeleteNote -> {
-                engine.put(SyncedData.NOTE, intent.id, null)
-                tabs.firstOrNull { it.noteId == intent.id }?.let(host::closeTab)
-                state.update { it.copy(dialog = AppDialog.SyncedNotes) }
-                show()
+            is SyncIntent.DeleteNotes -> {
+                // The tab may be ahead of the note, and the trash has to have the last text.
+                capture()
+                val now = Clock.System.now().toEpochMilliseconds()
+                for (id in intent.ids) {
+                    change(engine, id) { it.copy(deletedAt = now) }
+                    tabs.firstOrNull { it.noteId == id }?.let(host::closeTab)
+                }
+                showList(AppDialog.SyncedNotes)
+                host.saveSession()
+            }
+            is SyncIntent.RestoreNote -> {
+                change(engine, intent.id) { it.copy(deletedAt = null) }
+                showList(AppDialog.Trash)
+                host.saveSession()
+            }
+            is SyncIntent.DeleteForever -> {
+                for (id in intent.ids) engine.put(SyncedData.NOTE, id, null)
+                showList(AppDialog.Trash)
                 host.saveSession()
             }
             SyncIntent.CopyToNotes -> state.value.currentTab?.let { tab ->
@@ -191,6 +235,24 @@ internal class Sync(
                 host.openNote(host.newId(), note, select = true)
                 host.notify("Copied to a new note. Changes to it do not reach ${tab.title}.")
             }
+        }
+    }
+
+    private fun showList(dialog: AppDialog) {
+        state.update { it.copy(dialog = dialog) }
+        show()
+    }
+
+    private fun change(engine: SyncEngine, id: String, change: (Note) -> Note) {
+        val note = SyncedData.note(engine.item(SyncedData.NOTE, id)?.local) ?: return
+        engine.put(SyncedData.NOTE, id, SyncedData.write(change(note)))
+    }
+
+    private fun emptyOldTrash(engine: SyncEngine) {
+        val oldest = Clock.System.now().toEpochMilliseconds() - TRASH_MILLIS
+        for (item in engine.items(SyncedData.NOTE)) {
+            val deletedAt = SyncedData.note(item.local)?.deletedAt ?: continue
+            if (deletedAt < oldest) engine.put(SyncedData.NOTE, item.id, null)
         }
     }
 
@@ -243,6 +305,7 @@ internal class Sync(
         }
         val data = item.local ?: return false
         val note = SyncedData.note(data) ?: return true
+        if (note.isInTrash) return false
         if (note.text != tab.document.text.toString() || note.title != tab.title) host.showNote(tab, note)
         return true
     }
@@ -289,7 +352,9 @@ internal class Sync(
     private suspend fun apply(updates: List<SyncUpdate>) {
         var added = 0
         for (update in updates) if (update.kind == SyncedData.NOTE) {
-            val note = SyncedData.note(update.data)
+            val content = SyncedData.note(update.data)
+            val isDeleted = update.data == null || content?.isInTrash == true
+            val note = content.takeUnless { isDeleted }
             val tab = tabs.firstOrNull { it.noteId == update.id }
             when {
                 update.isCopy && note != null -> {
@@ -297,7 +362,7 @@ internal class Sync(
                     host.notify("This note was changed on two devices. Your version is now “${note.title}”.")
                 }
                 tab != null && note != null -> host.showNote(tab, note)
-                tab != null && update.data == null -> {
+                tab != null && isDeleted -> {
                     host.closeTab(tab)
                     host.notify("“${tab.title}” was deleted on another device.")
                 }
@@ -338,6 +403,7 @@ internal class Sync(
     private suspend fun run(engine: SyncEngine) {
         lastTry = Clock.System.now().toEpochMilliseconds()
         show { it.copy(isRunning = true) }
+        emptyOldTrash(engine)
         val problem = try {
             engine.sync({ Clock.System.now().toEpochMilliseconds() }, ::capture, ::apply)
             null
@@ -439,7 +505,7 @@ internal class Sync(
             signingIn?.cancel()
             host.notify("The sign-in was stopped.")
         }
-        state.update { if (it.sync.notes.isEmpty()) it else it.copy(sync = it.sync.copy(notes = emptyList())) }
+        state.update { if (it.sync.notes.isEmpty() && it.sync.trash.isEmpty()) it else it.copy(sync = it.sync.copy(notes = emptyList(), trash = emptyList())) }
     }
 
     private suspend fun signOut() {
@@ -477,7 +543,7 @@ internal class Sync(
         tabs.forEach(::detach)
         for (item in left) {
             if (item.kind != SyncedData.NOTE || item.id in open) continue
-            val note = SyncedData.note(item.local) ?: continue
+            val note = SyncedData.note(item.local)?.takeUnless { it.isInTrash } ?: continue
             host.openNote(item.id, note, select = false)
         }
         tabs.forEach(::detach)
@@ -491,6 +557,8 @@ internal class Sync(
         const val SHORT_BREAK_MILLIS = 20_000L
         const val FINISH_MILLIS = 5_000L
         const val PREVIEW_LENGTH = 100
+        const val TRASH_MILLIS = TRASH_DAYS * 24 * 3600 * 1000L
+        val NO_NOTES = emptyList<SyncedNote>() to emptyList<SyncedNote>()
 
         /** In characters. The server decides about shorter ones by their compressed size. */
         const val MAX_NOTE_LENGTH = 3_000_000

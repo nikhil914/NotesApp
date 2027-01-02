@@ -1,12 +1,13 @@
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from 'aws-lambda'
 import { ApiError } from './errors.js'
+import { fileLimits, type FileService } from './files.js'
 import type { GoogleCheck } from './google.js'
 import { limits, type Change, type SyncService } from './service.js'
 
 /** How long a request may spend on deleting. The rest is done by the clean-up. */
 const DELETE_MILLIS = 8_000
 
-export function createApi(service: SyncService, checkGoogle: GoogleCheck) {
+export function createApi(service: SyncService, files: FileService, checkGoogle: GoogleCheck) {
   return async (event: LambdaFunctionURLEvent): Promise<LambdaFunctionURLResult> => {
     try {
       const answer = await route(event)
@@ -46,11 +47,53 @@ export function createApi(service: SyncService, checkGoogle: GoogleCheck) {
       case 'DELETE /v1/account':
         await service.deleteAccount(token(event), Date.now() + DELETE_MILLIS)
         return {}
+      case 'POST /v1/developer': {
+        const { code } = body(event)
+        if (typeof code !== 'string' || code.length > 200) throw new ApiError(400, 'bad_request')
+        await files.turnOn(await account(event), code)
+        return {}
+      }
+      case 'DELETE /v1/developer':
+        await files.turnOff(await account(event))
+        return {}
+      case 'GET /v1/files':
+        return files.list(await account(event))
+      case 'POST /v1/files': {
+        const { id, name, bytes } = body(event)
+        const isValid = typeof id === 'string' && FILE_ID.test(id) && typeof name === 'string' && name.length > 0 && name.length <= fileLimits.nameLength && isCount(bytes) && bytes > 0
+        if (!isValid) throw new ApiError(400, 'bad_request')
+        return files.startUpload(await account(event), id, name, bytes)
+      }
+      default:
+        return fileRoute(event)
+    }
+  }
+
+  /** What is done with one file: `/v1/files/<id>`. */
+  async function fileRoute(event: LambdaFunctionURLEvent): Promise<object> {
+    const { method, path } = event.requestContext.http
+    const id = path.startsWith('/v1/files/') ? path.slice('/v1/files/'.length) : ''
+    if (!FILE_ID.test(id)) throw new ApiError(404, 'not_found')
+    switch (method) {
+      case 'GET':
+        return files.link(await account(event), id)
+      case 'PUT':
+        await files.finishUpload(await account(event), id)
+        return {}
+      case 'DELETE':
+        await files.delete(await account(event), id)
+        return {}
       default:
         throw new ApiError(404, 'not_found')
     }
   }
+
+  async function account(event: LambdaFunctionURLEvent): Promise<string> {
+    return (await service.session(token(event))).account
+  }
 }
+
+const FILE_ID = /^[a-f0-9]{32}$/
 
 function change(value: any): Change {
   const { kind, id, base, data } = value ?? {}

@@ -1,6 +1,7 @@
 import { defineBackend } from '@aws-amplify/backend'
 import { RemovalPolicy } from 'aws-cdk-lib'
 import { AttributeType, BillingMode, ProjectionType, Table, TableEncryption } from 'aws-cdk-lib/aws-dynamodb'
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3'
 import { FunctionUrlAuthType, HttpMethod, type Function } from 'aws-cdk-lib/aws-lambda'
 import { api, cleanUp } from './sync/resource.js'
 
@@ -26,7 +27,16 @@ table.addLocalSecondaryIndex({
   projectionType: ProjectionType.KEYS_ONLY,
 })
 
+const bucket = new Bucket(functions[0].stack, 'DeveloperFiles', {
+  blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+  encryption: BucketEncryption.S3_MANAGED,
+  enforceSSL: true,
+  removalPolicy: RemovalPolicy.RETAIN,
+})
+
 for (const lambda of functions) {
+  bucket.grantReadWrite(lambda)
+  lambda.addEnvironment('BUCKET_NAME', bucket.bucketName)
   table.grantReadWriteData(lambda)
   lambda.addEnvironment('TABLE_NAME', table.tableName)
 }

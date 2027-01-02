@@ -39,10 +39,11 @@ data class SyncItem(
 
 /**
  * @property lockedKey the key of the account as the server has it. Null when it has none yet.
+ * @property isDeveloper the account may keep files on the server.
  * @property cursor number of the last change this device has seen.
  */
 @Serializable
-data class SyncProfile(val account: String, val email: String, val lockedKey: String? = null, val cursor: Long = 0, val lastSync: Long = 0)
+data class SyncProfile(val account: String, val email: String, val lockedKey: String? = null, val cursor: Long = 0, val lastSync: Long = 0, val isDeveloper: Boolean = false)
 
 /** Keeps what is synced on the device, one file for each item. Keep [folder] out of backups, because of the token and the key. */
 class SyncStorage(private val fileSystem: FileSystem, private val folder: Path, private val dispatcher: CoroutineDispatcher) {

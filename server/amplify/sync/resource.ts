@@ -1,4 +1,4 @@
-import { defineFunction } from '@aws-amplify/backend'
+import { defineFunction, secret } from '@aws-amplify/backend'
 
 const clientIds = process.env.GOOGLE_CLIENT_IDS
 if (!clientIds) throw new Error('Set GOOGLE_CLIENT_IDS to the web and desktop client IDs, separated by a comma.')
@@ -10,7 +10,8 @@ export const api = defineFunction({
   memoryMB: 256,
   timeoutSeconds: 20,
   logging: { retention: '1 month' },
-  environment: { GOOGLE_CLIENT_IDS: clientIds },
+  // Without the secret nobody can turn on developer mode.
+  environment: { GOOGLE_CLIENT_IDS: clientIds, DEVELOPER_CODE: secret('DEVELOPER_CODE') },
   resourceGroupName: 'sync',
 })
 

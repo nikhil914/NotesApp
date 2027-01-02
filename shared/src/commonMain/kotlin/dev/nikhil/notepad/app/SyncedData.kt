@@ -9,10 +9,17 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** What the server keeps of a note. */
+/**
+ * What the server keeps of a note.
+ *
+ * @property deletedAt set while the note is in the trash.
+ */
 @Serializable
-internal data class Note(val title: String, val text: String, val language: String? = null, val changedAt: Long = 0) {
-    fun sameContentAs(other: Note?): Boolean = other != null && title == other.title && text == other.text && language == other.language
+internal data class Note(val title: String, val text: String, val language: String? = null, val changedAt: Long = 0, val deletedAt: Long? = null) {
+    val isInTrash: Boolean get() = deletedAt != null
+
+    fun sameContentAs(other: Note?): Boolean =
+        other != null && title == other.title && text == other.text && language == other.language && isInTrash == other.isInTrash
 }
 
 /** The kinds of items that are synced, and how two versions of them become one. */
@@ -48,7 +55,11 @@ internal object SyncedData {
         }
         // Nobody can say which text is right, so both stay.
         val mine = note(item.local) ?: return Merged(remote)
-        if (mine.sameContentAs(note(remote))) return Merged(remote)
+        val theirs = note(remote)
+        if (mine.sameContentAs(theirs)) return Merged(remote)
+        // A change wins over moving the note to the trash.
+        if (mine.isInTrash) return Merged(remote)
+        if (theirs?.isInTrash == true) return Merged(write(mine))
         return Merged(remote, SyncItem(item.kind, newId(), local = write(mine.copy(title = copyName(mine.title)))))
     }
 

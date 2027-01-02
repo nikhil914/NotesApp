@@ -33,6 +33,7 @@ import dev.nikhil.notepad.app.AppIntent
 import dev.nikhil.notepad.app.AppState
 import dev.nikhil.notepad.app.ReaderIntent
 import dev.nikhil.notepad.app.SpeechIntent
+import dev.nikhil.notepad.app.DeveloperIntent
 import dev.nikhil.notepad.app.SyncIntent
 import dev.nikhil.notepad.app.TranslateIntent
 import dev.nikhil.notepad.text.EditorAction
@@ -173,6 +174,7 @@ internal class AppMenus(
             }
             add(MenuEntry.Divider)
             add(open(label, AppDialog.SyncAccount))
+            if (state.sync.isDeveloper) add(item("Developer files…", DeveloperIntent.Show))
         }
         add(MenuEntry.Divider)
         if (tab != null) add(item("Close tab", AppIntent.CloseTab(tab.id), keys.command("W")))

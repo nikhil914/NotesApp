@@ -1,6 +1,7 @@
 package dev.nikhil.notepad.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,10 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import dev.nikhil.notepad.app.AppDialog
 import dev.nikhil.notepad.app.AppIntent
+import dev.nikhil.notepad.app.DeveloperIntent
 import dev.nikhil.notepad.app.PassphraseNeed
 import dev.nikhil.notepad.app.SyncIntent
 import dev.nikhil.notepad.app.SyncState
 import dev.nikhil.notepad.app.SyncedNote
+import dev.nikhil.notepad.app.TRASH_DAYS
 import dev.nikhil.notepad.sync.SyncItem
 import kotlin.time.Clock
 
@@ -113,7 +119,14 @@ private fun SignedOut() {
 @Composable
 private fun SignedIn(sync: SyncState, send: (AppIntent) -> Unit) {
     Column {
-        Text(sync.email?.ifEmpty { null } ?: "Signed in", style = MaterialTheme.typography.titleMedium)
+        // Developer mode is not for everyone, so nothing but this leads to it the first time.
+        var taps by remember { mutableStateOf(0) }
+        val tap = Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { if (++taps == TAPS_FOR_DEVELOPER) send(DeveloperIntent.Show) }
+        Text(
+            sync.email?.ifEmpty { null } ?: "Signed in",
+            if (sync.passphrase == null && !sync.needsSignIn) tap else Modifier,
+            style = MaterialTheme.typography.titleMedium,
+        )
         Text(
             when {
                 sync.passphrase != null -> "Signed in. One step is left."
@@ -188,8 +201,11 @@ private fun PassphraseForm(sync: SyncState, isNew: Boolean, action: String, onDo
 }
 
 @Composable
-private fun Problem(sync: SyncState) {
-    val text = sync.problem ?: return
+private fun Problem(sync: SyncState) = Problem(sync.problem)
+
+@Composable
+internal fun Problem(text: String?) {
+    if (text == null) return
     SelectionContainer {
         Text(
             text,
@@ -201,9 +217,10 @@ private fun Problem(sync: SyncState) {
 }
 
 private const val MIN_PASSPHRASE = 12
+private const val TAPS_FOR_DEVELOPER = 7
 
 @Composable
-private fun Paragraph(text: String) =
+internal fun Paragraph(text: String) =
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** Follows Google's rules for the button: their logo in its own colors on a white or dark button. */
@@ -217,26 +234,87 @@ private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 internal fun SyncedNotesDialog(sync: SyncState, close: () -> Unit, send: (AppIntent) -> Unit) {
+    // Null while nothing is being selected.
+    var selection by remember { mutableStateOf<Set<String>?>(null) }
+    val selected = sync.notes.map { it.id }.filter { it in selection.orEmpty() }.toSet()
     DialogFrame(
         "Synced notes",
         close,
-        buttons = { TextButton(close) { Text("Close") } },
+        buttons = {
+            if (selection == null) {
+                if (sync.trash.isNotEmpty()) TextButton({ send(SyncIntent.ShowTrash) }) { Text("Trash (${sync.trash.size})…") }
+                if (sync.notes.isNotEmpty()) TextButton({ selection = emptySet() }) { Text("Select") }
+                TextButton(close) { Text("Close") }
+            } else {
+                TextButton({ selection = null }) { Text("Cancel") }
+                TextButton({ selection = if (selected.size == sync.notes.size) emptySet() else sync.notes.map { it.id }.toSet() }) {
+                    Text(if (selected.size == sync.notes.size) "None" else "All")
+                }
+                Button({ send(AppIntent.ShowDialog(AppDialog.DeleteNotes(selected))) }, enabled = selected.isNotEmpty()) { Text("Delete (${selected.size})…") }
+            }
+        },
     ) {
         if (sync.isRunning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
         if (sync.notes.isEmpty()) Hint("Notes that are not saved as a file show up here, also after you close them.")
         LazyColumn(Modifier.heightIn(max = 420.dp)) {
-            items(sync.notes, key = { it.id }) { NoteRow(it, send) }
+            items(sync.notes, key = { it.id }) { note ->
+                val now = selection
+                if (now == null) {
+                    NoteRow(note, Modifier.clickable { send(SyncIntent.OpenNote(note.id)) }) {
+                        ToolButton(
+                            Icons.Delete,
+                            "Delete ${note.title}",
+                            { send(AppIntent.ShowDialog(AppDialog.DeleteNotes(setOf(note.id), note.title))) },
+                            size = 44.dp,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    val isSelected = note.id in now
+                    val toggle = Modifier.toggleable(isSelected, role = Role.Checkbox) { selection = if (isSelected) now - note.id else now + note.id }
+                    NoteRow(note, toggle) { Checkbox(isSelected, null, Modifier.padding(12.dp)) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun NoteRow(note: SyncedNote, send: (AppIntent) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clickable { send(SyncIntent.OpenNote(note.id)) }.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+internal fun TrashDialog(sync: SyncState, close: () -> Unit, send: (AppIntent) -> Unit) {
+    DialogFrame(
+        "Trash",
+        close,
+        buttons = {
+            TextButton({ send(SyncIntent.ShowNotes) }) { Text("Back to notes") }
+            if (sync.trash.isNotEmpty()) {
+                TextButton({ send(AppIntent.ShowDialog(AppDialog.DeleteForever(sync.trash.map { it.id }.toSet()))) }) {
+                    Text("Empty trash…", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
     ) {
+        Hint(if (sync.trash.isEmpty()) "The trash is empty." else "Notes are deleted forever after $TRASH_DAYS days. Until then they count towards your 20 MB.")
+        LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            items(sync.trash, key = { it.id }) { note ->
+                NoteRow(note) {
+                    TextButton({ send(SyncIntent.RestoreNote(note.id)) }) { Text("Restore") }
+                    ToolButton(
+                        Icons.Delete,
+                        "Delete ${note.title} forever",
+                        { send(AppIntent.ShowDialog(AppDialog.DeleteForever(setOf(note.id), note.title))) },
+                        size = 44.dp,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteRow(note: SyncedNote, modifier: Modifier = Modifier, actions: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(note.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -247,26 +325,21 @@ private fun NoteRow(note: SyncedNote, send: (AppIntent) -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                when (note.problem) {
-                    SyncItem.Problem.TooLarge -> "Only on this device: too large"
-                    SyncItem.Problem.AccountFull -> "Only on this device: the account is full"
-                    null -> "Changed ${timeAgo(note.changedAt)}" + if (note.isOpen) ", open" else ""
+                when {
+                    note.problem == SyncItem.Problem.TooLarge -> "Only on this device: too large"
+                    note.problem == SyncItem.Problem.AccountFull -> "Only on this device: the account is full"
+                    note.deletedAt != null -> "Deleted ${timeAgo(note.deletedAt)}"
+                    else -> "Changed ${timeAgo(note.changedAt)}" + if (note.isOpen) ", open" else ""
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (note.problem == null) colors.onSurfaceVariant else colors.error,
             )
         }
-        ToolButton(
-            Icons.Delete,
-            "Delete ${note.title}",
-            { send(AppIntent.ShowDialog(AppDialog.DeleteNote(note.id, note.title))) },
-            size = 44.dp,
-            tint = colors.onSurfaceVariant,
-        )
+        actions()
     }
 }
 
-private fun timeAgo(millis: Long): String {
+internal fun timeAgo(millis: Long): String {
     val minutes = (Clock.System.now().toEpochMilliseconds() - millis) / 60_000
     fun count(number: Long, unit: String) = if (number == 1L) "1 $unit ago" else "$number ${unit}s ago"
     return when {
