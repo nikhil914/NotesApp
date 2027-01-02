@@ -135,6 +135,7 @@ Run its tests with `npm test` in `server`, with DynamoDB Local on port 8000. iOS
 ## Release
 
 [docs/play-store-release.md](docs/play-store-release.md) describes the signing key, the release workflow and the
-store listing. The privacy policy is at https://nikhil914.github.io/noteread/privacy/.
+store listing. [docs/microsoft-store/checklist.md](docs/microsoft-store/checklist.md) has the steps for the Microsoft
+Store. The privacy policy is at https://nikhil914.github.io/noteread/privacy/.
 
 The Android app id is `com.redbrickdev.NoteRead`. It can not change after the first release.

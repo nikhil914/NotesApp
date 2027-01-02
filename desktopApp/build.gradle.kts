@@ -72,3 +72,58 @@ compose.desktop {
         }
     }
 }
+
+/** The files of the Microsoft Store package: the app, its manifest and its icons. */
+val storePackageFiles by tasks.registering(Sync::class) {
+    dependsOn("createDistributable")
+    from(layout.buildDirectory.dir("compose/binaries/main/app/NoteRead"))
+    from("store/package")
+    val values = mapOf(
+        // Partner Center gives these to the app, under Product identity.
+        "identity" to providers.gradleProperty("notepad.store.identity").getOrElse("NoteRead"),
+        "publisher" to providers.gradleProperty("notepad.store.publisher").getOrElse("CN=NoteRead"),
+        "publisherName" to providers.gradleProperty("notepad.store.publisher_name").getOrElse("nikhil914"),
+        "version" to compose.desktop.application.nativeDistributions.packageVersion,
+    )
+    inputs.properties(values)
+    from("store/AppxManifest.xml") {
+        expand(values) { escapeBackslash = true }
+    }
+    into(layout.buildDirectory.dir("store/files"))
+}
+
+/** The newest Windows SDK on this computer. Its tools make the package. */
+val windowsSdk: String by lazy {
+    val folders = File("C:/Program Files (x86)/Windows Kits/10/bin").listFiles { folder -> File(folder, "x64/makeappx.exe").exists() }
+    val newest = folders.orEmpty().maxByOrNull { folder -> folder.name.split('.').joinToString("") { it.padStart(6, '0') } }
+    newest?.let { "$it/x64" } ?: "."
+}
+
+/** Lists the icon sizes, so that Windows finds the right one. */
+val storePackageIndex by tasks.registering(Exec::class) {
+    dependsOn(storePackageFiles)
+    val index = layout.buildDirectory.file("store/resources.pri")
+    outputs.file(index)
+    inputs.dir("store")
+    commandLine(
+        "$windowsSdk/makepri.exe", "new", "/o", "/pr", file("store/package"), "/cf", file("store/priconfig.xml"),
+        "/mn", layout.buildDirectory.file("store/files/AppxManifest.xml").get().asFile, "/of", index.get().asFile,
+    )
+}
+
+/** Makes the package to upload to Partner Center. It is not signed, the Microsoft Store does that. */
+val packageMsix by tasks.registering(Exec::class) {
+    group = "compose desktop"
+    description = "Makes the package for the Microsoft Store. Needs Windows and its SDK."
+    dependsOn(storePackageFiles, storePackageIndex)
+    val files = layout.buildDirectory.dir("store/files").get().asFile
+    val index = layout.buildDirectory.file("store/resources.pri").get().asFile
+    val version = compose.desktop.application.nativeDistributions.packageVersion
+    val mapping = layout.buildDirectory.file("store/files.txt").get().asFile
+    // The index is added by a list, because Sync would remove it from the folder.
+    doFirst {
+        val lines = files.walkTopDown().filter { it.isFile }.map { "\"$it\" \"${it.relativeTo(files)}\"" }
+        mapping.writeText((listOf("[Files]") + lines + "\"$index\" \"resources.pri\"").joinToString("\r\n"))
+    }
+    commandLine("$windowsSdk/makeappx.exe", "pack", "/o", "/f", mapping, "/p", layout.buildDirectory.file("store/NoteRead-$version.msix").get().asFile)
+}

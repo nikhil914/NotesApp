@@ -1,11 +1,14 @@
 package dev.nikhil.notepad.desktop
 
 import java.io.File
+import java.net.InetAddress
+import java.net.Socket
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SingleInstanceTest {
@@ -34,9 +37,22 @@ class SingleInstanceTest {
     }
 
     @Test
-    fun aSocketLeftByACrashIsReplaced() {
-        File(directory, "open.sock").writeText("")
+    fun aPortLeftByACrashIsReplaced() {
+        File(directory, "open.port").writeText("1 old")
         assertTrue(SingleInstance(directory).claimOrHandOver(emptyList()))
         assertFalse(SingleInstance(directory).claimOrHandOver(emptyList()))
+    }
+
+    @Test
+    fun aCallWithoutTheKeyIsIgnored() {
+        val first = SingleInstance(directory)
+        assertTrue(first.claimOrHandOver(emptyList()))
+        val port = File(directory, "open.port").readText().substringBefore(' ').toInt()
+        Socket(InetAddress.getLoopbackAddress(), port).use {
+            it.getOutputStream().write("wrong\u0000/tmp/file.txt".encodeToByteArray())
+            it.shutdownOutput()
+            assertEquals(-1, it.getInputStream().read())
+        }
+        assertNull(first.requests.tryReceive().getOrNull())
     }
 }

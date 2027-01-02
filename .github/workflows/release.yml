@@ -183,6 +183,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Build the package for the Microsoft Store
+        run: ./gradlew :desktopApp:packageMsix --build-cache
+
+      - uses: actions/upload-artifact@v7
+        with:
+          # Not named release-*, so it stays out of the GitHub release. Without the signature of the
+          # Store nobody can install it.
+          name: store-windows
+          path: desktopApp/build/store/*.msix
+          if-no-files-found: error
+          retention-days: 30
+
   publish:
     name: GitHub release
     needs: [version, android, windows]

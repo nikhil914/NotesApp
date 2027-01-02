@@ -79,6 +79,11 @@ Without the first two the workflow skips Google Play. Also needed:
 [google-play-app-content.md](google-play-app-content.md) the reasons for each answer, and
 [google-play-testing.md](google-play-testing.md) the texts for testers and the production application.
 
+## Microsoft Store
+
+The Windows part of the workflow also makes the package for the Microsoft Store, as the artifact `store-windows`. It is
+uploaded by hand. [microsoft-store/checklist.md](microsoft-store/checklist.md) has every step and text.
+
 ## Store images
 
 All are PNG without transparency, except the icon, which has to be 32-bit.
